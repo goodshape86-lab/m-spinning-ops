@@ -8,8 +8,8 @@
 
 | | 서버판 | 웹 체험판 |
 | --- | --- | --- |
-| 실행 | `npm start` (이 컴퓨터) | 링크만 열면 됨 (claude.ai 아티팩트) |
-| 링크 | http://localhost:3000 | https://claude.ai/artifact/8hLy3oNzvnJQ6bARH5Fjfd |
+| 실행 | `npm start` (이 컴퓨터) | 링크만 열면 됨 (GitHub Pages) |
+| 링크 | http://localhost:3000 | https://goodshape86-lab.github.io/m-spinning-ops/ |
 | 데이터 | `data/m-spinning-ops.db` 한 곳, 모두가 같은 데이터 | 방문자 브라우저마다 따로 저장(IndexedDB) |
 | API 코드 | `src/*.js` | 같은 `src/*.js`를 브라우저에서 실행(sql.js) |
 | 공휴일 API 동기화 | 가능(`DATA_GO_KR_KEY`) | 불가, 2026~2027 공휴일 기본 포함 |
@@ -21,7 +21,7 @@ npm run build:web
 npm run preview:web
 ```
 
-`preview:web`은 http://localhost:3100 에서 결과를 보여 줍니다. 묶는 규칙은 `scripts/build-web.js`, 브라우저용 데이터베이스 연결은 `web/local-runtime.js`, 한 페이지 화면 틀은 `web/shell.html`에 있습니다.
+`main` 브랜치에 올리면 `.github/workflows/pages.yml`이 체험판을 다시 만들어 GitHub Pages에 자동으로 배포합니다. `preview:web`은 http://localhost:3100 에서 결과를 보여 줍니다. 묶는 규칙은 `scripts/build-web.js`, 브라우저용 데이터베이스 연결은 `web/local-runtime.js`, 한 페이지 화면 틀은 `web/shell.html`에 있습니다.
 
 ## 실행
 
