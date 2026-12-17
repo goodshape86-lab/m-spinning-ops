@@ -1,0 +1,3269 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M-SPINNING OPS</title>
+<meta name="claude:search" content="M스피닝 본사·소속 강사·제휴센터의 수업 일정, 휴무·대타, 수업 기록, 실적 대조, 급여 정산을 한곳에서 처리하는 운영·정산 관리 웹앱 체험판입니다. 본사 관리자 화면에서 일정 배정, 대타 승인, 센터 보고 대조와 확정, 정산 합계와 CSV 파일을 다루고, 강사 모바일 화면에서 수업 기록과 휴무 신청을 합니다. 남색 사이드바와 파란 강조색의 업무용 대시보드 형태이며, 모든 데이터는 가상입니다.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root {
+  --bg: #f5f6f8;
+  --surface: #ffffff;
+  --line: #e3e6eb;
+  --text: #1c2430;
+  --muted: #667085;
+  --primary: #2f5bea;
+  --primary-soft: #e8eefe;
+  --ok: #1a7f4b;
+  --ok-soft: #e3f4ea;
+  --warn: #a15c00;
+  --warn-soft: #fdf0dc;
+  --bad: #c0362c;
+  --bad-soft: #fbe7e5;
+  --radius: 10px;
+  font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+a { color: var(--primary); text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1 { font-size: 22px; margin: 0; }
+h2 { font-size: 16px; margin: 0 0 12px; }
+h3 { font-size: 15px; margin: 0 0 8px; }
+p { margin: 0 0 8px; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.nowrap { white-space: nowrap; }
+.hidden { display: none !important; }
+
+/* ---------- layout (admin) ---------- */
+.app { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
+.side { background: #141b2d; color: #cfd6e4; padding: 20px 12px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+.brand { color: #fff; font-weight: 700; font-size: 17px; padding: 0 10px 4px; }
+.brand-sub { font-size: 12px; color: #8f9bb3; padding: 0 10px 18px; }
+.side nav a { display: block; color: #cfd6e4; padding: 9px 10px; border-radius: 8px; font-size: 14px; }
+.side nav a:hover { background: #222b42; text-decoration: none; }
+.side nav a.active { background: var(--primary); color: #fff; }
+.side .step { display: inline-block; width: 22px; color: #8f9bb3; font-size: 12px; }
+.side nav a.active .step { color: #dbe4ff; }
+.side-foot { margin-top: 24px; padding: 0 10px; font-size: 12px; color: #8f9bb3; }
+.side-foot a { color: #b9c6ff; }
+main { padding: 24px 28px 60px; max-width: 1280px; width: 100%; }
+
+.page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+.page-head .desc { color: var(--muted); font-size: 14px; margin-top: 4px; }
+.toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+.demo-badge { display: inline-block; background: var(--warn-soft); color: var(--warn); border-radius: 6px; padding: 1px 8px; font-size: 12px; font-weight: 600; vertical-align: middle; }
+
+/* ---------- cards & grid ---------- */
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; margin-bottom: 16px; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.grid-2 > .card { margin-bottom: 0; }
+.stack > * + * { margin-top: 16px; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+.stat .label { color: var(--muted); font-size: 13px; }
+.stat .value { font-size: 22px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.stat .sub { color: var(--muted); font-size: 12px; }
+.stat.accent { border-color: var(--primary); background: var(--primary-soft); }
+
+/* ---------- table ---------- */
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+th { color: var(--muted); font-weight: 600; font-size: 13px; background: #fafbfc; white-space: nowrap; }
+tr:last-child td { border-bottom: none; }
+tfoot td { font-weight: 700; background: #fafbfc; border-top: 2px solid var(--line); }
+tr.row-warn td { background: #fffaf2; }
+td .sub { color: var(--muted); font-size: 12px; display: block; }
+.empty { text-align: center; color: var(--muted); padding: 28px 10px; }
+
+/* ---------- badges ---------- */
+.badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; background: #eef0f3; color: #475467; }
+.badge.ok { background: var(--ok-soft); color: var(--ok); }
+.badge.warn { background: var(--warn-soft); color: var(--warn); }
+.badge.bad { background: var(--bad-soft); color: var(--bad); }
+.badge.info { background: var(--primary-soft); color: var(--primary); }
+
+/* ---------- forms ---------- */
+button, .btn { font: inherit; font-size: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--text); padding: 7px 14px; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; white-space: nowrap; }
+button:hover, .btn:hover { background: #f2f4f7; text-decoration: none; }
+button.primary, .btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+button.primary:hover, .btn.primary:hover { background: #2449c4; }
+button.danger { color: var(--bad); }
+button.small, .btn.small { padding: 4px 10px; font-size: 13px; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+input, select, textarea { font: inherit; font-size: 14px; padding: 7px 10px; border: 1px solid #cfd4dc; border-radius: 8px; background: #fff; color: var(--text); max-width: 100%; }
+input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px solid var(--primary-soft); border-color: var(--primary); }
+textarea { width: 100%; min-height: 90px; resize: vertical; }
+label { font-size: 13px; color: var(--muted); display: block; }
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
+.form-grid .full { grid-column: 1 / -1; }
+.field input, .field select, .field textarea { width: 100%; margin-top: 4px; }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 6px; }
+.checks label { display: inline-flex; align-items: center; gap: 5px; color: var(--text); font-size: 14px; }
+.form-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+.inline-form { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }
+.inline-form .field input, .inline-form .field select { width: auto; }
+.hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.notice { background: var(--primary-soft); color: #1d3a9a; border-radius: 8px; padding: 10px 12px; font-size: 13px; margin-bottom: 12px; }
+.notice.warn { background: var(--warn-soft); color: var(--warn); }
+.error-box { background: var(--bad-soft); color: var(--bad); border-radius: 8px; padding: 12px 14px; }
+
+/* ---------- dialog ---------- */
+dialog { border: none; border-radius: 14px; padding: 0; width: min(560px, calc(100vw - 24px)); box-shadow: 0 20px 50px rgba(16, 24, 40, .25); }
+dialog::backdrop { background: rgba(16, 24, 40, .45); }
+dialog .dlg-head { padding: 16px 20px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
+dialog .dlg-head h2 { margin: 0; }
+dialog .dlg-body { padding: 18px 20px 20px; max-height: 75vh; overflow-y: auto; }
+dialog .close { border: none; background: none; font-size: 20px; padding: 2px 8px; }
+
+/* ---------- toast ---------- */
+.toast-box { position: fixed; right: 20px; bottom: 20px; display: flex; flex-direction: column; gap: 8px; z-index: 1000; }
+.toast { background: #1c2430; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 14px; box-shadow: 0 8px 20px rgba(0, 0, 0, .2); max-width: 380px; }
+.toast.bad { background: var(--bad); }
+.toast.warn { background: #8a5000; }
+
+/* ---------- task list ---------- */
+.tasks { list-style: none; margin: 0; padding: 0; }
+.tasks li { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.tasks li:last-child { border-bottom: none; }
+
+.center-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.center-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; display: block; color: var(--text); }
+.center-card:hover { border-color: var(--primary); text-decoration: none; }
+.center-card.selected { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary-soft); }
+.center-card .counts { font-size: 24px; font-weight: 700; margin: 6px 0; font-variant-numeric: tabular-nums; }
+.center-card .counts small { font-size: 13px; color: var(--muted); font-weight: 400; }
+
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
+.tabs button { border: none; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 8px 12px; color: var(--muted); }
+.tabs button.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 600; }
+
+/* ---------- landing ---------- */
+.landing { max-width: 760px; margin: 60px auto; padding: 0 20px; }
+.landing h1 { font-size: 28px; margin-bottom: 6px; }
+.landing .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 24px 0; }
+.landing .card a.btn { margin-top: 10px; }
+.landing ol { padding-left: 20px; color: var(--muted); font-size: 14px; }
+
+@media (max-width: 900px) {
+  .app { grid-template-columns: 1fr; }
+  .side { position: static; height: auto; }
+  .side nav { display: flex; flex-wrap: wrap; gap: 4px; }
+  .grid-2, .landing .cards { grid-template-columns: 1fr; }
+  main { padding: 18px 14px 60px; }
+}
+
+/* ---------- mobile (instructor) ---------- */
+.m-body { background: var(--bg); max-width: 520px; margin: 0 auto; min-height: 100vh; padding-bottom: 76px; }
+.m-head { background: #141b2d; color: #fff; padding: 14px 16px 12px; position: sticky; top: 0; z-index: 10; }
+.m-head .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.m-head .title { font-weight: 700; }
+.m-head select { background: #222b42; color: #fff; border-color: #3a4566; padding: 5px 8px; }
+.m-main { padding: 14px; }
+.m-tabs { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 520px; background: #fff; border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(4, 1fr); z-index: 10; }
+.m-tabs button { border: none; border-radius: 0; background: none; flex-direction: column; gap: 2px; padding: 9px 0 11px; font-size: 13px; color: var(--muted); justify-content: center; }
+.m-tabs button.active { color: var(--primary); font-weight: 700; }
+.m-tabs .count { background: var(--bad); color: #fff; border-radius: 999px; font-size: 11px; padding: 0 6px; margin-left: 2px; }
+.m-card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 10px; }
+.m-card .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.m-card .when { font-weight: 700; }
+.m-card .where { color: var(--muted); font-size: 14px; }
+.m-card .actions { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; }
+.m-section-title { font-size: 14px; color: var(--muted); margin: 18px 2px 8px; font-weight: 600; }
+.m-section-title:first-child { margin-top: 0; }
+.m-big { font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.m-form .field { margin-bottom: 12px; }
+.m-form .field input, .m-form .field select, .m-form .field textarea { font-size: 16px; padding: 10px 12px; }
+.m-form .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.m-form button.primary { width: 100%; justify-content: center; padding: 12px; font-size: 16px; }
+body:has(.m-body) .toast-box { bottom: 84px; left: 16px; right: 16px; align-items: center; }
+
+/* ---------- 웹 체험판 셸 ---------- */
+:root { color-scheme: light; }
+html, body { background: var(--bg); }
+[data-screen] { display: none; }
+body[data-mode="home"] #v-home, body[data-mode="admin"] #v-admin, body[data-mode="m"] #v-m { display: block; }
+body[data-mode="admin"] #v-admin { display: grid; }
+#boot { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: #141b2d; color: #cfd6e4; font-size: 15px; }
+#boot b { display: block; color: #fff; font-size: 20px; margin-bottom: 6px; }
+#boot.gone { display: none; }
+#boot .err { color: #ffb4ab; max-width: 420px; padding: 0 20px; }
+
+.hero { background: #141b2d; color: #e9edf5; }
+.hero-in { max-width: 1180px; margin: 0 auto; padding: 56px 24px 64px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 48px; align-items: center; }
+.hero .kicker { color: #8fb0ff; font-weight: 600; font-size: 14px; margin-bottom: 14px; }
+.hero h1 { font-size: clamp(32px, 4.4vw, 50px); line-height: 1.12; letter-spacing: -0.02em; color: #fff; margin: 0 0 18px; }
+.hero p.lead { font-size: 17px; color: #b9c3d6; max-width: 34em; margin-bottom: 28px; }
+.hero .ctas { display: flex; flex-wrap: wrap; gap: 12px; }
+.hero .ctas a { min-height: 48px; padding: 12px 22px; border-radius: 10px; font-weight: 700; font-size: 16px; display: inline-flex; align-items: center; text-decoration: none; }
+.hero .ctas .go { background: #2f5bea; color: #fff; }
+.hero .ctas .go2 { background: #fff; color: #141b2d; }
+.hero .ctas a:hover { filter: brightness(1.08); }
+.hero .note { margin-top: 18px; font-size: 13px; color: #8f9bb3; }
+
+.flow { background: #1c2540; border: 1px solid #2c3757; border-radius: 16px; padding: 22px; }
+.flow h2 { color: #fff; font-size: 15px; margin-bottom: 14px; }
+.flow ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.flow li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: 12px; background: #141b2d; border-radius: 10px; padding: 10px 12px; }
+.flow li .n { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 13px; background: #26314f; color: #cfd6e4; }
+.flow li b { color: #fff; font-weight: 600; }
+.flow li span.who { font-size: 12px; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+.who.hq { background: #2f5bea; color: #fff; }
+.who.ins { background: #e8eefe; color: #2f5bea; }
+.who.ctr { background: #fdf0dc; color: #8a4e00; }
+.who.auto { background: #e3f4ea; color: #1a7f4b; }
+.flow li.key { outline: 2px solid #2f5bea; }
+
+.band { max-width: 1180px; margin: 0 auto; padding: 56px 24px; }
+.band h2.sec { font-size: clamp(24px, 3vw, 32px); letter-spacing: -0.01em; margin: 0 0 8px; }
+.band p.sec-sub { color: var(--muted); margin-bottom: 28px; font-size: 16px; }
+.tour { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; counter-reset: t; }
+.tour a { display: block; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; color: var(--text); text-decoration: none; counter-increment: t; min-height: 150px; }
+.tour a:hover { border-color: var(--primary); box-shadow: 0 6px 20px rgba(47, 91, 234, .12); }
+.tour a::before { content: counter(t); display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--primary-soft); color: var(--primary); font-weight: 700; font-size: 13px; margin-bottom: 10px; }
+.tour b { display: block; font-size: 16px; margin-bottom: 6px; }
+.tour span { color: var(--muted); font-size: 14px; }
+.feat { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 32px; border-top: 1px solid var(--line); }
+.feat div { padding: 18px 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 14px; }
+.feat .who { justify-self: start; align-self: start; font-size: 12px; padding: 3px 9px; border-radius: 999px; }
+.feat b { display: block; margin-bottom: 4px; font-size: 16px; }
+.feat span { color: var(--muted); font-size: 14px; }
+.rules { background: #fff; border-top: 1px solid var(--line); }
+.rules ul { margin: 0; padding-left: 20px; color: var(--text); font-size: 15px; display: grid; gap: 8px; max-width: 60em; }
+.foot { background: #141b2d; color: #8f9bb3; font-size: 13px; }
+.foot .band { padding: 28px 24px; display: flex; flex-wrap: wrap; gap: 12px 28px; justify-content: space-between; align-items: center; }
+.foot button { background: transparent; color: #cfd6e4; border-color: #3a4566; }
+
+.side-foot .reset { margin-top: 8px; background: transparent; color: #cfd6e4; border-color: #3a4566; font-size: 12px; padding: 6px 10px; }
+.side .home-link { display: block; color: #8f9bb3; font-size: 13px; padding: 0 10px 14px; }
+.m-head .back { color: #8f9bb3; font-size: 12px; }
+.confirm-msg { font-size: 15px; margin: 4px 0 16px; white-space: pre-line; }
+dialog.confirm { width: min(420px, calc(100vw - 24px)); }
+@media (max-width: 900px) {
+  .hero-in { grid-template-columns: minmax(0, 1fr); gap: 32px; padding: 40px 18px 44px; }
+  .band { padding: 40px 18px; }
+  .feat div { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body data-mode="boot">
+<div id="boot" role="status"><div><b>M-SPINNING OPS</b><span id="boot-msg">체험용 데이터를 준비하고 있습니다…</span></div></div>
+
+<!-- ===== 시작 화면 ===== -->
+<div id="v-home" data-screen>
+  <header class="hero">
+    <div class="hero-in">
+      <div>
+        <div class="kicker">M스피닝 통합 운영·정산 관리 시스템 · 웹 체험판</div>
+        <h1>한 번 기록한 수업이<br>정산까지 이어집니다</h1>
+        <p class="lead">본사·소속 강사·제휴센터가 따로 처리하던 일정 배정, 휴무·대타, 수업 기록, 실적 대조, 급여 정산을 하나의 데이터로 연결합니다. 관리자는 차이가 난 수업만 확인하면 됩니다.</p>
+        <div class="ctas">
+          <a class="go" href="#dashboard">본사 관리자 화면</a>
+          <a class="go2" href="#m">강사 모바일 화면</a>
+        </div>
+        <p class="note">모든 센터·강사·수업·금액은 가상 데이터입니다. 체험 중 바꾼 내용은 이 브라우저에만 저장됩니다.</p>
+      </div>
+      <div class="flow" aria-label="수업 하나의 흐름 8단계">
+        <h2>수업 하나의 흐름 8단계</h2>
+        <ol>
+          <li><span class="n">1</span><b>일정 배정</b><span class="who hq">본사</span></li>
+          <li><span class="n">2</span><b>휴무 신청</b><span class="who ins">강사</span></li>
+          <li><span class="n">3</span><b>대타 배정</b><span class="who hq">본사</span></li>
+          <li><span class="n">4</span><b>수업 기록</b><span class="who ins">강사</span></li>
+          <li><span class="n">5</span><b>센터 제출</b><span class="who ctr">제휴센터</span></li>
+          <li class="key"><span class="n">6</span><b>자동 대조</b><span class="who auto">자동</span></li>
+          <li><span class="n">7</span><b>확정</b><span class="who hq">본사</span></li>
+          <li class="key"><span class="n">8</span><b>정산</b><span class="who auto">자동</span></li>
+        </ol>
+      </div>
+    </div>
+  </header>
+
+  <section class="band">
+    <h2 class="sec">5분 시연 순서</h2>
+    <p class="sec-sub">가상 데이터가 미리 들어 있어 바로 따라 할 수 있습니다. 지난달 B 센터에는 강사 보고와 다른 수업 3건이 숨어 있습니다.</p>
+    <div class="tour" id="tour">
+      <a href="#dashboard"><b>오늘 할 일 보기</b><span>대시보드에서 승인 대기 신청, 미배정 수업, 기록 누락, 불일치를 한눈에 확인합니다.</span></a>
+      <a href="#leave"><b>휴무·대타 승인</b><span>강사가 낸 휴무를 승인하고 겹치지 않는 대타 강사를 배정합니다.</span></a>
+      <a href="#m"><b>강사로 수업 기록</b><span>휴대폰 화면에서 참여 인원·체험자·신규 등록을 0~999 정수로 기록합니다.</span></a>
+      <a href="#reconcile" data-tour="recon"><b>B 센터 차이 확인·확정</b><span>센터 보고와 수업 단위로 맞춰 본 결과에서 차이 3건을 인정 또는 제외한 뒤 확정합니다.</span></a>
+      <a href="#settlement" data-tour="settle"><b>정산과 급여 파일</b><span>확정 횟수 × 단가로 청구·지급 금액을 계산하고 최종 급여 정리 CSV를 받습니다.</span></a>
+    </div>
+  </section>
+
+  <section class="band" style="padding-top:0">
+    <h2 class="sec">핵심 기능 7가지</h2>
+    <p class="sec-sub">Phase 01 범위 전체가 이 체험판에서 실제로 동작합니다.</p>
+    <div class="feat">
+      <div><span class="who hq">본사</span><p><b>통합 운영 대시보드</b><span>강사·센터·수업·대타·정산 현황과 오늘 처리할 일</span></p></div>
+      <div><span class="who hq">본사</span><p><b>강사·제휴센터 관리</b><span>레벨, 담당 센터, 수업 가능 시간, 강사 단가와 센터 청구 단가</span></p></div>
+      <div><span class="who ins">강사</span><p><b>수업 진행 기록</b><span>실제 진행 강사, 참여 인원, 체험자와 등록 여부, 신규·재등록, 시설 특이사항</span></p></div>
+      <div><span class="who ins">강사 → 본사</span><p><b>휴무·대타 신청</b><span>강사가 신청하고 본사가 승인, 진행 상황은 양쪽에서 확인</span></p></div>
+      <div><span class="who hq">본사</span><p><b>강사 배정 관리</b><span>같은 시간 중복 배정을 막고 담당 센터·레벨로 후보를 보여 줌</span></p></div>
+      <div><span class="who auto">자동 + 본사</span><p><b>수업 실적 자동 대조</b><span>날짜·시작 시간 단위로 누락, 중복, 강사명 차이를 찾아 표시</span></p></div>
+      <div><span class="who auto">자동</span><p><b>급여 정산 자동화</b><span>확정 횟수 × 확정 시점 단가 + 조정 금액, 미확정 센터는 합계 제외</span></p></div>
+    </div>
+  </section>
+
+  <section class="rules">
+    <div class="band">
+      <h2 class="sec">정산 규칙</h2>
+      <ul>
+        <li>정산의 기준은 언제나 관리자가 확정한 수업 횟수입니다. 강사와 센터의 보고가 다르면 확정 전까지 그 센터는 합계에서 빠집니다.</li>
+        <li>차이가 남은 센터는 확정할 수 없고, 아직 끝나지 않은 달도 확정할 수 없습니다.</li>
+        <li>확정하는 순간의 센터 단가와 강사 단가를 함께 저장하므로, 나중에 단가를 바꿔도 지난 정산 금액은 변하지 않습니다.</li>
+        <li>확정된 달의 수업 기록과 센터 보고는 잠깁니다. 고치려면 확정을 취소해야 하며, 취소하면 다시 합계에서 빠집니다.</li>
+        <li>숫자 입력은 0 이상 999 이하의 정수만 받습니다. CSV 파일은 엑셀에서 한글이 깨지지 않게 저장하고, 수식으로 해석될 수 있는 값은 막습니다.</li>
+      </ul>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <div class="band">
+      <span>M-SPINNING OPS · Phase 01 · 웹 체험판 <span id="persist-note"></span></span>
+      <button type="button" data-reset>체험 데이터 처음 상태로</button>
+    </div>
+  </footer>
+</div>
+
+<!-- ===== 본사 관리자 ===== -->
+<div id="v-admin" class="app" data-screen>
+  <aside class="side">
+    <div class="brand">M-SPINNING OPS</div>
+    <div class="brand-sub">본사 관리자 · <span class="demo-badge">DEMO</span></div>
+    <a class="home-link" href="#home">← 시작 화면</a>
+    <nav aria-label="관리자 메뉴">
+      <a href="#dashboard" data-view="dashboard"><span class="step">01</span>대시보드</a>
+      <a href="#people" data-view="people"><span class="step">02</span>강사·제휴센터</a>
+      <a href="#schedules" data-view="schedules"><span class="step">05</span>일정·강사 배정</a>
+      <a href="#leave" data-view="leave"><span class="step">04</span>휴무·대타 승인</a>
+      <a href="#records" data-view="records"><span class="step">03</span>수업 기록</a>
+      <a href="#reconcile" data-view="reconcile"><span class="step">06</span>실적 대조·확정</a>
+      <a href="#settlement" data-view="settlement"><span class="step">07</span>급여 정산</a>
+      <a href="#holidays" data-view="holidays"><span class="step">·</span>공휴일</a>
+    </nav>
+    <div class="side-foot">
+      <p><a href="#m">강사 모바일 화면으로 →</a></p>
+      <p>모든 데이터는 시연용 가상 데이터이며 이 브라우저에만 저장됩니다.</p>
+      <button type="button" class="reset" data-reset>체험 데이터 처음 상태로</button>
+    </div>
+  </aside>
+  <main id="main" tabindex="-1"></main>
+</div>
+
+<!-- ===== 강사 모바일 ===== -->
+<div id="v-m" data-screen>
+  <div class="m-body">
+    <header class="m-head">
+      <div class="row">
+        <div class="title">M-SPINNING <span class="demo-badge">DEMO</span></div>
+        <select id="who" aria-label="강사 선택"></select>
+      </div>
+      <div class="row" style="margin-top:4px">
+        <div class="small" id="who-sub" style="color:#8f9bb3"></div>
+        <a class="back" href="#dashboard">관리자 화면 →</a>
+      </div>
+    </header>
+    <main class="m-main" id="m-main"></main>
+    <nav class="m-tabs" aria-label="강사 메뉴">
+      <button data-tab="schedule" class="active">내 일정</button>
+      <button data-tab="record">수업 기록 <span class="count hidden" id="record-count"></span></button>
+      <button data-tab="request">휴무·대타</button>
+      <button data-tab="earn">실적·급여</button>
+    </nav>
+  </div>
+</div>
+
+<script>window.OPS_SHELL = true;</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.14.1/sql-asm.js"></script>
+<script>
+window.__OPS_MODULES = {
+"schema": function (module, exports, require, process) {
+'use strict';
+
+// API 선정 문서의 "권장 테이블 구성"을 따릅니다. Phase 02에서 Supabase(PostgreSQL)로 옮길 수 있게 표준 SQL 위주로 작성했습니다.
+const SCHEMA = `
+CREATE TABLE IF NOT EXISTS instructors (
+  id             INTEGER PRIMARY KEY AUTOINCREMENT,
+  name           TEXT    NOT NULL,
+  level          TEXT    NOT NULL DEFAULT '주니어',
+  phone          TEXT    NOT NULL DEFAULT '',
+  rate           INTEGER NOT NULL DEFAULT 0,          -- 강사 수업 단가(1회)
+  available_time TEXT    NOT NULL DEFAULT '',         -- 수업 가능 시간(자유 입력)
+  active         INTEGER NOT NULL DEFAULT 1,
+  created_at     TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+
+CREATE TABLE IF NOT EXISTS centers (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  name       TEXT    NOT NULL,
+  manager    TEXT    NOT NULL DEFAULT '',
+  phone      TEXT    NOT NULL DEFAULT '',
+  biz_no     TEXT    NOT NULL DEFAULT '',
+  rate       INTEGER NOT NULL DEFAULT 0,              -- 센터 청구 단가(1회)
+  active     INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+
+-- 강사 담당 센터
+CREATE TABLE IF NOT EXISTS instructor_centers (
+  instructor_id INTEGER NOT NULL REFERENCES instructors(id) ON DELETE CASCADE,
+  center_id     INTEGER NOT NULL REFERENCES centers(id) ON DELETE CASCADE,
+  PRIMARY KEY (instructor_id, center_id)
+);
+
+CREATE TABLE IF NOT EXISTS holidays (
+  date TEXT PRIMARY KEY,
+  name TEXT NOT NULL
+);
+
+-- 1단계 일정 배정 / 3단계 대타 배정
+CREATE TABLE IF NOT EXISTS schedules (
+  id                     INTEGER PRIMARY KEY AUTOINCREMENT,
+  center_id              INTEGER NOT NULL REFERENCES centers(id),
+  date                   TEXT    NOT NULL,
+  start_time             TEXT    NOT NULL,
+  end_time               TEXT    NOT NULL,
+  instructor_id          INTEGER REFERENCES instructors(id),
+  original_instructor_id INTEGER REFERENCES instructors(id),  -- 대타로 바뀌기 전 강사
+  status                 TEXT    NOT NULL DEFAULT 'scheduled', -- scheduled | cancelled
+  created_at             TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+CREATE INDEX IF NOT EXISTS idx_schedules_date ON schedules(date);
+CREATE INDEX IF NOT EXISTS idx_schedules_instructor ON schedules(instructor_id, date);
+
+-- 2단계 휴무 신청
+CREATE TABLE IF NOT EXISTS leave_requests (
+  id                     INTEGER PRIMARY KEY AUTOINCREMENT,
+  schedule_id            INTEGER NOT NULL REFERENCES schedules(id),
+  instructor_id          INTEGER NOT NULL REFERENCES instructors(id),
+  kind                   TEXT    NOT NULL DEFAULT 'leave',     -- leave(휴무) | substitute(대타 제안)
+  reason                 TEXT    NOT NULL DEFAULT '',
+  proposed_substitute_id INTEGER REFERENCES instructors(id),
+  status                 TEXT    NOT NULL DEFAULT 'pending',   -- pending | approved | rejected | cancelled
+  substitute_id          INTEGER REFERENCES instructors(id),
+  admin_note             TEXT    NOT NULL DEFAULT '',
+  created_at             TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
+  decided_at             TEXT
+);
+
+-- 4단계 수업 기록(강사 보고)
+CREATE TABLE IF NOT EXISTS class_records (
+  id                   INTEGER PRIMARY KEY AUTOINCREMENT,
+  schedule_id          INTEGER NOT NULL UNIQUE REFERENCES schedules(id),
+  actual_instructor_id INTEGER NOT NULL REFERENCES instructors(id),
+  participants         INTEGER NOT NULL DEFAULT 0,
+  trial_count          INTEGER NOT NULL DEFAULT 0,
+  trial_registered     INTEGER NOT NULL DEFAULT 0,
+  new_members          INTEGER NOT NULL DEFAULT 0,
+  re_registrations     INTEGER NOT NULL DEFAULT 0,
+  facility_note        TEXT    NOT NULL DEFAULT '',
+  note                 TEXT    NOT NULL DEFAULT '',
+  recorded_by          INTEGER REFERENCES instructors(id),   -- NULL이면 본사가 대신 기록
+  created_at           TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
+  updated_at           TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+
+-- 5단계 센터 제출(정산 확인서) - 1차 개발에서는 본사가 등록
+CREATE TABLE IF NOT EXISTS center_reports (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  center_id       INTEGER NOT NULL REFERENCES centers(id),
+  date            TEXT    NOT NULL,
+  start_time      TEXT    NOT NULL,
+  instructor_name TEXT    NOT NULL DEFAULT '',
+  source          TEXT    NOT NULL DEFAULT 'manual',  -- manual | import | seed
+  created_at      TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+CREATE INDEX IF NOT EXISTS idx_center_reports ON center_reports(center_id, date);
+
+-- 6단계 자동 대조 결과 중 관리자가 판단한 수업
+CREATE TABLE IF NOT EXISTS recon_decisions (
+  center_id     INTEGER NOT NULL REFERENCES centers(id),
+  month         TEXT    NOT NULL,
+  slot_key      TEXT    NOT NULL,                 -- 'YYYY-MM-DD HH:MM'
+  decision      TEXT    NOT NULL,                 -- accept(수업 인정) | reject(제외)
+  instructor_id INTEGER REFERENCES instructors(id),
+  note          TEXT    NOT NULL DEFAULT '',
+  decided_at    TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
+  PRIMARY KEY (center_id, month, slot_key)
+);
+
+-- 7단계 확정 (확정 시점의 단가를 함께 저장)
+CREATE TABLE IF NOT EXISTS confirmations (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  center_id       INTEGER NOT NULL REFERENCES centers(id),
+  month           TEXT    NOT NULL,
+  confirmed_count INTEGER NOT NULL,
+  center_rate     INTEGER NOT NULL,
+  confirmed_at    TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
+  UNIQUE (center_id, month)
+);
+
+CREATE TABLE IF NOT EXISTS confirmation_items (
+  confirmation_id INTEGER NOT NULL REFERENCES confirmations(id) ON DELETE CASCADE,
+  date            TEXT    NOT NULL,
+  start_time      TEXT    NOT NULL,
+  instructor_id   INTEGER NOT NULL REFERENCES instructors(id),
+  instructor_rate INTEGER NOT NULL
+);
+
+-- 8단계 정산의 별도 조정 금액
+CREATE TABLE IF NOT EXISTS adjustments (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  month       TEXT    NOT NULL,
+  target_type TEXT    NOT NULL,                   -- center | instructor
+  target_id   INTEGER NOT NULL,
+  amount      INTEGER NOT NULL,
+  reason      TEXT    NOT NULL DEFAULT '',
+  created_at  TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+`;
+
+module.exports = { SCHEMA };
+
+},
+"dates": function (module, exports, require, process) {
+'use strict';
+
+const pad = (n) => String(n).padStart(2, '0');
+
+function fmt(d) {
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+function parse(s) {
+  const [y, m, d] = s.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+/** 오늘 날짜(로컬). 시연용으로 TODAY=YYYY-MM-DD 환경 변수로 바꿀 수 있습니다. */
+function localToday() {
+  const env = process.env.TODAY;
+  if (env && /^\d{4}-\d{2}-\d{2}$/.test(env)) return env;
+  return fmt(new Date());
+}
+
+function addDays(s, n) {
+  const d = parse(s);
+  d.setDate(d.getDate() + n);
+  return fmt(d);
+}
+
+function weekday(s) {
+  return parse(s).getDay();
+}
+
+function monthRange(month) {
+  const [y, m] = month.split('-').map(Number);
+  const last = new Date(y, m, 0).getDate();
+  return { from: `${month}-01`, to: `${month}-${pad(last)}` };
+}
+
+function shiftMonth(month, n) {
+  const [y, m] = month.split('-').map(Number);
+  const d = new Date(y, m - 1 + n, 1);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+}
+
+function daysBetween(from, to) {
+  return Math.round((parse(to) - parse(from)) / 86400000);
+}
+
+module.exports = { pad, fmt, parse, localToday, addDays, weekday, monthRange, shiftMonth, daysBetween };
+
+},
+"validate": function (module, exports, require, process) {
+'use strict';
+
+class HttpError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
+const bad = (m) => new HttpError(400, m);
+const blank = (val) => val === undefined || val === null || String(val).trim() === '';
+
+const v = {
+  str(val, label, { max = 100, required = true } = {}) {
+    if (val === undefined || val === null) val = '';
+    if (typeof val !== 'string' && typeof val !== 'number') throw bad(`${label} 값이 올바르지 않습니다.`);
+    const s = String(val).trim();
+    if (required && !s) throw bad(`${label}을(를) 입력하세요.`);
+    if (s.length > max) throw bad(`${label}은(는) ${max}자 이하로 입력하세요.`);
+    return s;
+  },
+
+  /** 정수만 허용합니다. 빈 값, 소수, 문자, 범위 밖 값은 오류입니다. */
+  int(val, label, min = 0, max = 999) {
+    if (typeof val !== 'number' && typeof val !== 'string') throw bad(`${label}을(를) 입력하세요.`);
+    const s = String(val).trim();
+    if (s === '') throw bad(`${label}을(를) 입력하세요.`);
+    if (!/^-?\d+$/.test(s)) throw bad(`${label}은(는) 정수로 입력하세요.`);
+    const n = Number(s);
+    if (!Number.isSafeInteger(n) || n < min || n > max) {
+      throw bad(`${label}은(는) ${min.toLocaleString('ko-KR')} 이상 ${max.toLocaleString('ko-KR')} 이하로 입력하세요.`);
+    }
+    return n;
+  },
+
+  id(val, label) {
+    return v.int(val, label, 1, Number.MAX_SAFE_INTEGER);
+  },
+
+  optId(val, label) {
+    return blank(val) ? null : v.id(val, label);
+  },
+
+  date(val, label = '날짜') {
+    const s = typeof val === 'string' ? val.trim() : '';
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+    if (!m) throw bad(`${label}은(는) YYYY-MM-DD 형식으로 입력하세요.`);
+    const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    if (d.getFullYear() !== Number(m[1]) || d.getMonth() !== Number(m[2]) - 1 || d.getDate() !== Number(m[3])) {
+      throw bad(`${label}이(가) 올바른 날짜가 아닙니다.`);
+    }
+    return s;
+  },
+
+  time(val, label = '시간') {
+    const s = typeof val === 'string' ? val.trim() : '';
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(s)) throw bad(`${label}은(는) HH:MM 형식으로 입력하세요.`);
+    return s;
+  },
+
+  month(val, label = '월') {
+    const s = typeof val === 'string' ? val.trim() : '';
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(s)) throw bad(`${label}은(는) YYYY-MM 형식으로 입력하세요.`);
+    return s;
+  },
+
+  oneOf(val, label, options) {
+    if (!options.includes(val)) throw bad(`${label} 값이 올바르지 않습니다.`);
+    return val;
+  },
+};
+
+module.exports = { HttpError, v, blank };
+
+},
+"settlement": function (module, exports, require, process) {
+'use strict';
+
+const { monthRange } = require('./dates');
+
+const norm = (s) => String(s || '').replace(/\s+/g, '');
+
+/**
+ * 6단계 자동 대조. 강사 보고(수업 기록)와 센터 보고(확인서)를 '날짜 + 시작 시간' 수업 단위로 맞춥니다.
+ *  - match               : 양쪽 모두 1건, 강사명 일치(센터가 강사명을 적지 않았으면 일치로 봄)
+ *  - instructor_mismatch : 양쪽 모두 있으나 강사명이 다름
+ *  - center_missing      : 강사 보고만 있음(센터 확인서 누락)
+ *  - instructor_missing  : 센터 보고만 있음(강사 기록 누락)
+ *  - duplicate           : 한쪽에 같은 수업이 2건 이상
+ * match가 아닌 수업은 관리자가 인정(accept) 또는 제외(reject)해야 확정할 수 있습니다.
+ */
+function reconcileCenter(db, centerId, month) {
+  const { from, to } = monthRange(month);
+  const instRows = db.prepare(`
+    SELECT s.id AS schedule_id, s.date, s.start_time, cr.id AS record_id,
+           cr.actual_instructor_id AS instructor_id, i.name AS instructor_name, cr.participants
+      FROM class_records cr
+      JOIN schedules s ON s.id = cr.schedule_id
+      LEFT JOIN instructors i ON i.id = cr.actual_instructor_id
+     WHERE s.center_id = ? AND s.date BETWEEN ? AND ? AND s.status = 'scheduled'`).all(centerId, from, to);
+  const ctrRows = db.prepare(`
+    SELECT id, date, start_time, instructor_name, source
+      FROM center_reports WHERE center_id = ? AND date BETWEEN ? AND ?`).all(centerId, from, to);
+  const decisions = new Map(db.prepare(`
+    SELECT slot_key, decision, instructor_id, note FROM recon_decisions WHERE center_id = ? AND month = ?`)
+    .all(centerId, month).map((d) => [d.slot_key, d]));
+  const byName = new Map(db.prepare('SELECT id, name FROM instructors').all().map((i) => [norm(i.name), i.id]));
+
+  const slots = new Map();
+  const slot = (date, time) => {
+    const key = `${date} ${time}`;
+    if (!slots.has(key)) slots.set(key, { key, date, start_time: time, instructor: [], center: [] });
+    return slots.get(key);
+  };
+  for (const r of instRows) slot(r.date, r.start_time).instructor.push(r);
+  for (const r of ctrRows) slot(r.date, r.start_time).center.push(r);
+
+  const rows = [...slots.values()]
+    .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
+    .map((s) => {
+      const a = s.instructor;
+      const b = s.center;
+      let status;
+      if (a.length > 1 || b.length > 1) status = 'duplicate';
+      else if (a.length && b.length) {
+        status = !b[0].instructor_name || norm(b[0].instructor_name) === norm(a[0].instructor_name) ? 'match' : 'instructor_mismatch';
+      } else if (a.length) status = 'center_missing';
+      else status = 'instructor_missing';
+
+      const d = status === 'match' ? null : decisions.get(s.key) || null;
+      const accepted = d && d.decision === 'accept';
+      return {
+        key: s.key,
+        date: s.date,
+        start_time: s.start_time,
+        status,
+        instructor_reports: a.map((r) => ({ record_id: r.record_id, schedule_id: r.schedule_id, instructor_id: r.instructor_id, instructor_name: r.instructor_name, participants: r.participants })),
+        center_reports: b.map((r) => ({ id: r.id, instructor_name: r.instructor_name, source: r.source })),
+        decision: d ? d.decision : null,
+        decision_note: d ? d.note : '',
+        suggested_instructor_id: (a[0] && a[0].instructor_id) || byName.get(norm(b[0] && b[0].instructor_name)) || null,
+        counted: status === 'match' || !!accepted,
+        pay_instructor_id: status === 'match' ? a[0].instructor_id : accepted ? d.instructor_id : null,
+      };
+    });
+
+  const mismatched = rows.filter((r) => r.status !== 'match');
+  const summary = {
+    instructor_count: instRows.length,
+    center_count: ctrRows.length,
+    slots: rows.length,
+    matched: rows.length - mismatched.length,
+    mismatched: mismatched.length,
+    unresolved: mismatched.filter((r) => !r.decision).length,
+    counted: rows.filter((r) => r.counted).length,
+  };
+  return { summary, rows };
+}
+
+/**
+ * 8단계 정산. 확정 수업 횟수 × 확정 시점 단가 + 별도 조정 금액.
+ * 확정되지 않은 센터는 합계에서 제외합니다.
+ */
+function buildSettlement(db, month) {
+  const centers = db.prepare(`
+    SELECT * FROM centers
+     WHERE active = 1 OR id IN (SELECT center_id FROM confirmations WHERE month = ?)
+     ORDER BY id`).all(month);
+  const adjustments = db.prepare(`
+    SELECT a.*, CASE a.target_type WHEN 'center' THEN c.name ELSE i.name END AS target_name
+      FROM adjustments a
+      LEFT JOIN centers c ON a.target_type = 'center' AND c.id = a.target_id
+      LEFT JOIN instructors i ON a.target_type = 'instructor' AND i.id = a.target_id
+     WHERE a.month = ? ORDER BY a.id`).all(month);
+  const adjSum = (type, id) => adjustments.filter((a) => a.target_type === type && a.target_id === id).reduce((s, a) => s + a.amount, 0);
+  const getConf = db.prepare('SELECT * FROM confirmations WHERE center_id = ? AND month = ?');
+
+  const centerRows = centers.map((c) => {
+    const conf = getConf.get(c.id, month);
+    if (conf) {
+      const base = conf.confirmed_count * conf.center_rate;
+      const adjustment = adjSum('center', c.id);
+      return {
+        center_id: c.id, name: c.name, status: 'confirmed', count: conf.confirmed_count, rate: conf.center_rate,
+        base, adjustment, total: base + adjustment, confirmed_at: conf.confirmed_at,
+      };
+    }
+    const { summary } = reconcileCenter(db, c.id, month);
+    return {
+      center_id: c.id, name: c.name, status: 'pending', count: null, rate: c.rate, base: null,
+      adjustment: adjSum('center', c.id), total: null,
+      instructor_count: summary.instructor_count, center_count: summary.center_count, unresolved: summary.unresolved,
+    };
+  });
+
+  const items = db.prepare(`
+    SELECT ci.instructor_id, cf.center_id, ct.name AS center_name, COUNT(*) AS cnt, SUM(ci.instructor_rate) AS amount
+      FROM confirmation_items ci
+      JOIN confirmations cf ON cf.id = ci.confirmation_id
+      JOIN centers ct ON ct.id = cf.center_id
+     WHERE cf.month = ?
+     GROUP BY ci.instructor_id, cf.center_id
+     ORDER BY cf.center_id`).all(month);
+  const instructorIds = new Set([
+    ...items.map((r) => r.instructor_id),
+    ...adjustments.filter((a) => a.target_type === 'instructor').map((a) => a.target_id),
+  ]);
+  const instructors = db.prepare('SELECT id, name, level, rate, active FROM instructors ORDER BY id').all()
+    .filter((i) => instructorIds.has(i.id) || i.active)
+    .map((i) => {
+      const mine = items.filter((r) => r.instructor_id === i.id);
+      const count = mine.reduce((s, r) => s + r.cnt, 0);
+      const base = mine.reduce((s, r) => s + r.amount, 0);
+      const adjustment = adjSum('instructor', i.id);
+      return {
+        instructor_id: i.id, name: i.name, level: i.level, count, base, adjustment, total: base + adjustment,
+        by_center: mine.map((r) => ({ center_id: r.center_id, center_name: r.center_name, count: r.cnt, amount: r.amount })),
+      };
+    });
+
+  const confirmedCenters = centerRows.filter((c) => c.status === 'confirmed');
+  const billing = confirmedCenters.reduce((s, c) => s + c.total, 0);
+  const payout = instructors.reduce((s, i) => s + i.total, 0);
+  return {
+    month,
+    centers: centerRows,
+    instructors,
+    adjustments,
+    totals: {
+      confirmed_centers: confirmedCenters.length,
+      total_centers: centerRows.length,
+      confirmed_classes: confirmedCenters.reduce((s, c) => s + c.count, 0),
+      billing,
+      payout,
+      margin: billing - payout,
+    },
+  };
+}
+
+module.exports = { reconcileCenter, buildSettlement };
+
+},
+"seed": function (module, exports, require, process) {
+'use strict';
+
+const { localToday, shiftMonth, monthRange, addDays, weekday } = require('./dates');
+
+// 날짜가 고정된 공휴일은 해마다 넣고, 2026~2027년의 설·추석·부처님오신날·대체공휴일은 기본값으로 넣습니다.
+// 그 밖의 해는 공휴일 화면의 "공휴일 API 동기화"(서버판)나 직접 추가로 보완합니다.
+const FIXED_HOLIDAYS = [
+  ['01-01', '신정'], ['03-01', '삼일절'], ['05-05', '어린이날'], ['06-06', '현충일'],
+  ['08-15', '광복절'], ['10-03', '개천절'], ['10-09', '한글날'], ['12-25', '기독탄신일'],
+];
+const KNOWN_HOLIDAYS = [
+  ['2026-02-16', '설날 연휴'], ['2026-02-17', '설날'], ['2026-02-18', '설날 연휴'], ['2026-03-02', '대체공휴일(삼일절)'],
+  ['2026-05-24', '부처님오신날'], ['2026-05-25', '대체공휴일(부처님오신날)'], ['2026-06-03', '전국동시지방선거'],
+  ['2026-08-17', '대체공휴일(광복절)'], ['2026-09-24', '추석 연휴'], ['2026-09-25', '추석'], ['2026-09-26', '추석 연휴'],
+  ['2026-10-05', '대체공휴일(개천절)'],
+  ['2027-02-06', '설날 연휴'], ['2027-02-07', '설날'], ['2027-02-08', '설날 연휴'], ['2027-02-09', '대체공휴일(설날)'],
+  ['2027-05-13', '부처님오신날'], ['2027-08-16', '대체공휴일(광복절)'], ['2027-09-14', '추석 연휴'], ['2027-09-15', '추석'],
+  ['2027-09-16', '추석 연휴'], ['2027-10-04', '대체공휴일(개천절)'], ['2027-10-11', '대체공휴일(한글날)'],
+  ['2027-12-27', '대체공휴일(기독탄신일)'],
+];
+
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * 시연용 가상(DEMO) 데이터. 지난달은 수업 기록과 센터 보고가 모두 있고(B 센터만 차이),
+ * 이번 달은 어제까지 수업 기록이 있고 휴무·대타 신청이 진행 중인 상태로 만듭니다.
+ * 강사명·센터명·단가·인원은 모두 가상입니다.
+ */
+function seed(db, today = localToday()) {
+  if (db.prepare('SELECT COUNT(*) AS n FROM instructors').get().n > 0) return false;
+
+  const rand = mulberry32(20261215);
+  const ri = (min, max) => min + Math.floor(rand() * (max - min + 1));
+  const cur = today.slice(0, 7);
+  const prev = shiftMonth(cur, -1);
+
+  db.exec('BEGIN');
+  try {
+    const insH = db.prepare('INSERT OR IGNORE INTO holidays (date, name) VALUES (?, ?)');
+    const y0 = Number(prev.slice(0, 4));
+    for (let y = y0; y <= y0 + 2; y++) {
+      for (const [md, name] of FIXED_HOLIDAYS) insH.run(`${y}-${md}`, name);
+    }
+    for (const [date, name] of KNOWN_HOLIDAYS) insH.run(date, name);
+    const holidays = new Set(db.prepare('SELECT date FROM holidays').all().map((r) => r.date));
+
+    const insC = db.prepare('INSERT INTO centers (name, manager, phone, biz_no, rate) VALUES (?, ?, ?, ?, ?)');
+    const [A, B, C] = [
+      ['A 센터', 'A센터 담당자', '010-0000-0001', '000-00-00001', 40000],
+      ['B 센터', 'B센터 담당자', '010-0000-0002', '000-00-00002', 40000],
+      ['C 센터', 'C센터 담당자', '010-0000-0003', '000-00-00003', 40000],
+    ].map((c) => Number(insC.run(...c).lastInsertRowid));
+
+    const insI = db.prepare('INSERT INTO instructors (name, level, phone, rate, available_time) VALUES (?, ?, ?, ?, ?)');
+    const [KIM, LEE, PARK, CHOI, JUNG] = [
+      ['김서연', '마스터', '010-0000-1001', 35000, '평일 오전, 토요일'],
+      ['이준호', '시니어', '010-0000-1002', 32000, '평일 저녁'],
+      ['박지민', '시니어', '010-0000-1003', 32000, '평일 저녁'],
+      ['최유나', '주니어', '010-0000-1004', 30000, '평일 저녁, 토요일 오전'],
+      ['정다은', '주니어', '010-0000-1005', 30000, '평일 오전, 토요일 오전'],
+    ].map((r) => Number(insI.run(...r).lastInsertRowid));
+    const names = new Map(db.prepare('SELECT id, name FROM instructors').all().map((r) => [r.id, r.name]));
+
+    // [센터, 요일(0=일), 시작, 종료, 강사]
+    const timetable = [
+      [A, [1, 3, 5], '07:00', '07:50', KIM], [A, [2, 4], '19:30', '20:20', LEE], [A, [6], '10:00', '10:50', CHOI],
+      [B, [1, 3], '20:00', '20:50', PARK], [B, [2, 4], '07:00', '07:50', JUNG], [B, [5], '19:00', '19:50', LEE], [B, [6], '11:00', '11:50', KIM],
+      [C, [1, 3, 5], '19:00', '19:50', CHOI], [C, [2, 4], '10:00', '10:50', KIM], [C, [6], '09:00', '09:50', JUNG],
+    ];
+
+    const insIC = db.prepare('INSERT OR IGNORE INTO instructor_centers (instructor_id, center_id) VALUES (?, ?)');
+    for (const [center, , , , inst] of timetable) insIC.run(inst, center);
+    insIC.run(PARK, A); // 대타용 담당 센터
+
+    const insS = db.prepare('INSERT INTO schedules (center_id, date, start_time, end_time, instructor_id) VALUES (?, ?, ?, ?, ?)');
+    const created = [];
+    for (const month of [prev, cur]) {
+      const { from, to } = monthRange(month);
+      for (let d = from; d <= to; d = addDays(d, 1)) {
+        if (holidays.has(d)) continue;
+        const wd = weekday(d);
+        for (const [center, days, s, e, inst] of timetable) {
+          if (!days.includes(wd)) continue;
+          const id = Number(insS.run(center, d, s, e, inst).lastInsertRowid);
+          created.push({ id, center, date: d, start: s, end: e, instructor: inst, month });
+        }
+      }
+    }
+
+    // 강사 수업 기록: 어제까지. 이번 달 C 센터의 가장 최근 수업 1건은 기록 누락으로 둡니다.
+    const insR = db.prepare(`INSERT INTO class_records
+      (schedule_id, actual_instructor_id, participants, trial_count, trial_registered, new_members, re_registrations, facility_note, note, recorded_by)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+    const past = created.filter((c) => c.date < today);
+    const skip = [...past].reverse().find((c) => c.month === cur && c.center === C);
+    for (const c of past) {
+      if (skip && c.id === skip.id) continue;
+      const trial = ri(0, 3);
+      insR.run(c.id, c.instructor, ri(8, 20), trial, Math.min(trial, ri(0, 2)), ri(0, 2), ri(0, 2),
+        rand() < 0.06 ? '바이크 1대 페달 소음' : '', '', c.instructor);
+    }
+
+    // 지난달 센터 보고(정산 확인서). B 센터만 2건 누락 + 1건 강사명 불일치.
+    const insCR = db.prepare('INSERT INTO center_reports (center_id, date, start_time, instructor_name, source) VALUES (?, ?, ?, ?, ?)');
+    const prevB = created.filter((c) => c.month === prev && c.center === B);
+    const drop = new Set([prevB[3]?.id, prevB[10]?.id]);
+    const swap = prevB[6];
+    for (const c of created.filter((x) => x.month === prev)) {
+      if (drop.has(c.id)) continue;
+      let name = names.get(c.instructor);
+      if (swap && c.id === swap.id) name = names.get(c.instructor === KIM ? LEE : KIM);
+      insCR.run(c.center, c.date, c.start, name, 'seed');
+    }
+
+    // 이번 달 휴무·대타 신청
+    const future = created.filter((c) => c.date > today).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
+    const used = new Set();
+    const pick = (inst) => {
+      const s = future.find((c) => c.instructor === inst && !used.has(c.id));
+      if (s) used.add(s.id);
+      return s;
+    };
+    const insL = db.prepare(`INSERT INTO leave_requests
+      (schedule_id, instructor_id, kind, reason, proposed_substitute_id, status, substitute_id, decided_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`);
+    const setInst = db.prepare('UPDATE schedules SET instructor_id = ?, original_instructor_id = ? WHERE id = ?');
+    const decided = `${today} 09:00:00`;
+
+    const s1 = pick(LEE); // 승인 + 대타 배정 완료
+    if (s1) { insL.run(s1.id, LEE, 'leave', '개인 사정', null, 'approved', PARK, decided); setInst.run(PARK, LEE, s1.id); }
+    const s2 = pick(JUNG); // 승인했지만 대타 미배정
+    if (s2) { insL.run(s2.id, JUNG, 'leave', '병원 진료', null, 'approved', null, decided); setInst.run(null, JUNG, s2.id); }
+    const s3 = pick(CHOI); // 승인 대기(휴무)
+    if (s3) insL.run(s3.id, CHOI, 'leave', '가족 행사', null, 'pending', null, null);
+    const s4 = pick(KIM); // 승인 대기(대타 제안)
+    if (s4) insL.run(s4.id, KIM, 'substitute', '외부 교육 일정, 박지민 강사와 협의 완료', PARK, 'pending', null, null);
+
+    db.exec('COMMIT');
+  } catch (e) {
+    db.exec('ROLLBACK');
+    throw e;
+  }
+  return true;
+}
+
+module.exports = { seed };
+
+},
+"api": function (module, exports, require, process) {
+'use strict';
+
+const { HttpError, v, blank } = require('./validate');
+const { reconcileCenter, buildSettlement } = require('./settlement');
+const { localToday, addDays, weekday, monthRange, shiftMonth, daysBetween } = require('./dates');
+
+const MAX_BODY = 1024 * 1024;
+
+function readJson(req) {
+  return new Promise((resolve, reject) => {
+    let size = 0;
+    const chunks = [];
+    req.on('data', (c) => {
+      size += c.length;
+      if (size > MAX_BODY) { reject(new HttpError(413, '요청이 너무 큽니다.')); req.destroy(); return; }
+      chunks.push(c);
+    });
+    req.on('end', () => {
+      if (!chunks.length) return resolve({});
+      try {
+        const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+        resolve(body && typeof body === 'object' && !Array.isArray(body) ? body : {});
+      } catch {
+        reject(new HttpError(400, 'JSON 형식이 올바르지 않습니다.'));
+      }
+    });
+    req.on('error', reject);
+  });
+}
+
+function send(res, status, data) {
+  const body = JSON.stringify(data);
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.end(body);
+}
+
+/** CSV 셀: 따옴표 처리 + 수식 주입 방지(=, +, -, @로 시작하는 텍스트) */
+function csvCell(val) {
+  if (val === null || val === undefined) return '';
+  if (typeof val === 'number') return String(val);
+  let s = String(val);
+  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+function createApi(db) {
+  const routes = [];
+  const on = (method, pattern, fn) => {
+    const keys = [];
+    const re = new RegExp(`^${pattern.replace(/:(\w+)/g, (_, k) => { keys.push(k); return '([^/]+)'; })}$`);
+    routes.push({ method, re, keys, fn });
+  };
+  const q = (sql) => db.prepare(sql);
+  const tx = (fn) => {
+    db.exec('BEGIN');
+    try { const r = fn(); db.exec('COMMIT'); return r; } catch (e) { db.exec('ROLLBACK'); throw e; }
+  };
+  const conflictErr = (m) => new HttpError(409, m);
+  const notFound = (m) => new HttpError(404, m);
+
+  // ---------- 공통 조회 ----------
+  const getCenter = (id) => q('SELECT * FROM centers WHERE id = ?').get(id);
+  const mustCenter = (id) => { const c = getCenter(id); if (!c) throw notFound('센터를 찾을 수 없습니다.'); return c; };
+  const getInstructor = (id) => q('SELECT * FROM instructors WHERE id = ?').get(id);
+  const mustInstructor = (id, label = '강사') => { const i = getInstructor(id); if (!i) throw notFound(`${label}를 찾을 수 없습니다.`); return i; };
+  const mustActiveInstructor = (id, label = '강사') => {
+    const i = mustInstructor(id, label);
+    if (!i.active) throw new HttpError(400, `${i.name} 강사는 비활성 상태입니다.`);
+    return i;
+  };
+  const getSchedule = (id) => q('SELECT * FROM schedules WHERE id = ?').get(id);
+  const mustSchedule = (id) => { const s = getSchedule(id); if (!s) throw notFound('수업 일정을 찾을 수 없습니다.'); return s; };
+
+  const isConfirmed = (centerId, month) => !!q('SELECT 1 AS x FROM confirmations WHERE center_id = ? AND month = ?').get(centerId, month);
+  const assertOpen = (centerId, date) => {
+    const month = date.slice(0, 7);
+    if (isConfirmed(centerId, month)) throw conflictErr(`${month} 실적이 이미 확정된 센터입니다. 확정을 취소한 뒤 수정하세요.`);
+  };
+
+  /** 같은 강사가 같은 날 겹치는 시간에 다른 수업이 있는지 확인합니다. */
+  const findConflict = (instructorId, date, start, end, excludeId = 0) => q(`
+    SELECT s.id, s.start_time, s.end_time, c.name AS center_name
+      FROM schedules s JOIN centers c ON c.id = s.center_id
+     WHERE s.instructor_id = ? AND s.date = ? AND s.status = 'scheduled' AND s.id <> ?
+       AND s.start_time < ? AND s.end_time > ?`).get(instructorId, date, excludeId, end, start);
+  const assertNoConflict = (instructor, date, start, end, excludeId) => {
+    const c = findConflict(instructor.id, date, start, end, excludeId);
+    if (c) throw conflictErr(`${instructor.name} 강사는 ${date} ${c.start_time}~${c.end_time}에 ${c.center_name} 수업이 있습니다.`);
+  };
+  const teachesAt = (instructorId, centerId) => !!q('SELECT 1 AS x FROM instructor_centers WHERE instructor_id = ? AND center_id = ?').get(instructorId, centerId);
+
+  const SCHEDULE_SELECT = `
+    SELECT s.*, c.name AS center_name, i.name AS instructor_name, oi.name AS original_instructor_name,
+           cr.id AS record_id, h.name AS holiday_name,
+           (SELECT COUNT(*) FROM leave_requests lr WHERE lr.schedule_id = s.id AND lr.status = 'pending') AS pending_requests
+      FROM schedules s
+      JOIN centers c ON c.id = s.center_id
+      LEFT JOIN instructors i ON i.id = s.instructor_id
+      LEFT JOIN instructors oi ON oi.id = s.original_instructor_id
+      LEFT JOIN class_records cr ON cr.schedule_id = s.id
+      LEFT JOIN holidays h ON h.date = s.date`;
+
+  const RECORD_SELECT = `
+    SELECT cr.*, s.date, s.start_time, s.end_time, s.center_id, s.instructor_id AS scheduled_instructor_id,
+           c.name AS center_name, i.name AS actual_instructor_name, rb.name AS recorded_by_name,
+           EXISTS (SELECT 1 FROM confirmations cf WHERE cf.center_id = s.center_id AND cf.month = substr(s.date, 1, 7)) AS confirmed
+      FROM class_records cr
+      JOIN schedules s ON s.id = cr.schedule_id
+      JOIN centers c ON c.id = s.center_id
+      LEFT JOIN instructors i ON i.id = cr.actual_instructor_id
+      LEFT JOIN instructors rb ON rb.id = cr.recorded_by`;
+
+  const LEAVE_SELECT = `
+    SELECT lr.*, s.date, s.start_time, s.end_time, s.center_id, s.status AS schedule_status, s.instructor_id AS current_instructor_id,
+           c.name AS center_name, i.name AS instructor_name, pi.name AS proposed_substitute_name, si.name AS substitute_name
+      FROM leave_requests lr
+      JOIN schedules s ON s.id = lr.schedule_id
+      JOIN centers c ON c.id = s.center_id
+      JOIN instructors i ON i.id = lr.instructor_id
+      LEFT JOIN instructors pi ON pi.id = lr.proposed_substitute_id
+      LEFT JOIN instructors si ON si.id = lr.substitute_id`;
+
+  // ---------- 메타 ----------
+  on('GET', '/api/meta', () => {
+    const today = localToday();
+    return {
+      today, month: today.slice(0, 7), demo: true,
+      edition: process.env.OPS_EDITION || 'server',
+      holiday_api_configured: !!process.env.DATA_GO_KR_KEY,
+    };
+  });
+
+  // ---------- 02 제휴센터 ----------
+  const centerInput = (b) => ({
+    name: v.str(b.name, '센터명', { max: 50 }),
+    manager: v.str(b.manager, '담당자', { max: 30, required: false }),
+    phone: v.str(b.phone, '연락처', { max: 20, required: false }),
+    biz_no: v.str(b.biz_no, '사업자번호', { max: 20, required: false }),
+    rate: v.int(b.rate, '센터 청구 단가', 0, 10000000),
+  });
+
+  on('GET', '/api/centers', () => q('SELECT * FROM centers ORDER BY active DESC, id').all());
+
+  on('POST', '/api/centers', ({ body }) => {
+    const c = centerInput(body);
+    const r = q('INSERT INTO centers (name, manager, phone, biz_no, rate) VALUES (?, ?, ?, ?, ?)').run(c.name, c.manager, c.phone, c.biz_no, c.rate);
+    return getCenter(Number(r.lastInsertRowid));
+  });
+
+  on('PUT', '/api/centers/:id', ({ params, body }) => {
+    const id = v.id(params.id, '센터');
+    mustCenter(id);
+    const c = centerInput(body);
+    const active = body.active === undefined ? null : body.active ? 1 : 0;
+    q('UPDATE centers SET name = ?, manager = ?, phone = ?, biz_no = ?, rate = ?, active = COALESCE(?, active) WHERE id = ?')
+      .run(c.name, c.manager, c.phone, c.biz_no, c.rate, active, id);
+    return getCenter(id);
+  });
+
+  on('DELETE', '/api/centers/:id', ({ params }) => {
+    const id = v.id(params.id, '센터');
+    mustCenter(id);
+    q('UPDATE centers SET active = 0 WHERE id = ?').run(id);
+    return { ok: true };
+  });
+
+  // ---------- 02 강사 ----------
+  const LEVELS = ['마스터', '시니어', '주니어'];
+  const instructorInput = (b) => ({
+    name: v.str(b.name, '강사명', { max: 30 }),
+    level: v.oneOf(b.level, '강사 레벨', LEVELS),
+    phone: v.str(b.phone, '연락처', { max: 20, required: false }),
+    rate: v.int(b.rate, '강사 수업 단가', 0, 10000000),
+    available_time: v.str(b.available_time, '수업 가능 시간', { max: 100, required: false }),
+    center_ids: Array.isArray(b.center_ids) ? [...new Set(b.center_ids.map((x) => v.id(x, '담당 센터')))] : [],
+  });
+  const setCenters = (instructorId, centerIds) => {
+    centerIds.forEach(mustCenter);
+    q('DELETE FROM instructor_centers WHERE instructor_id = ?').run(instructorId);
+    const ins = q('INSERT INTO instructor_centers (instructor_id, center_id) VALUES (?, ?)');
+    for (const c of centerIds) ins.run(instructorId, c);
+  };
+  const listInstructors = () => {
+    const links = q('SELECT instructor_id, center_id FROM instructor_centers').all();
+    return q('SELECT * FROM instructors ORDER BY active DESC, id').all().map((i) => ({
+      ...i, center_ids: links.filter((l) => l.instructor_id === i.id).map((l) => l.center_id),
+    }));
+  };
+
+  on('GET', '/api/instructors', () => ({ levels: LEVELS, items: listInstructors() }));
+
+  on('POST', '/api/instructors', ({ body }) => {
+    const i = instructorInput(body);
+    return tx(() => {
+      const r = q('INSERT INTO instructors (name, level, phone, rate, available_time) VALUES (?, ?, ?, ?, ?)')
+        .run(i.name, i.level, i.phone, i.rate, i.available_time);
+      const id = Number(r.lastInsertRowid);
+      setCenters(id, i.center_ids);
+      return getInstructor(id);
+    });
+  });
+
+  on('PUT', '/api/instructors/:id', ({ params, body }) => {
+    const id = v.id(params.id, '강사');
+    mustInstructor(id);
+    const i = instructorInput(body);
+    const active = body.active === undefined ? null : body.active ? 1 : 0;
+    return tx(() => {
+      q('UPDATE instructors SET name = ?, level = ?, phone = ?, rate = ?, available_time = ?, active = COALESCE(?, active) WHERE id = ?')
+        .run(i.name, i.level, i.phone, i.rate, i.available_time, active, id);
+      setCenters(id, i.center_ids);
+      return getInstructor(id);
+    });
+  });
+
+  on('DELETE', '/api/instructors/:id', ({ params }) => {
+    const id = v.id(params.id, '강사');
+    mustInstructor(id);
+    q('UPDATE instructors SET active = 0 WHERE id = ?').run(id);
+    return { ok: true };
+  });
+
+  // ---------- 공휴일 (공공데이터포털 특일정보 API) ----------
+  on('GET', '/api/holidays', ({ query }) => {
+    const year = blank(query.year) ? localToday().slice(0, 4) : String(v.int(query.year, '연도', 2000, 2100));
+    return q('SELECT * FROM holidays WHERE date LIKE ? ORDER BY date').all(`${year}-%`);
+  });
+
+  on('POST', '/api/holidays', ({ body }) => {
+    const date = v.date(body.date);
+    const name = v.str(body.name, '공휴일 이름', { max: 30 });
+    q('INSERT INTO holidays (date, name) VALUES (?, ?) ON CONFLICT(date) DO UPDATE SET name = excluded.name').run(date, name);
+    return { date, name };
+  });
+
+  on('DELETE', '/api/holidays/:date', ({ params }) => {
+    q('DELETE FROM holidays WHERE date = ?').run(v.date(params.date));
+    return { ok: true };
+  });
+
+  on('POST', '/api/holidays/sync', async ({ body }) => {
+    const year = v.int(body.year, '연도', 2000, 2100);
+    const key = process.env.DATA_GO_KR_KEY;
+    if (!key) throw new HttpError(400, '공휴일 API 인증키가 없습니다. 서버를 DATA_GO_KR_KEY 환경 변수와 함께 실행하세요.');
+    const found = [];
+    for (let m = 1; m <= 12; m++) {
+      const url = 'https://apis.data.go.kr/B090041/openapi/service/SpcdeInfoService/getRestDeInfo'
+        + `?serviceKey=${encodeURIComponent(key)}&solYear=${year}&solMonth=${String(m).padStart(2, '0')}&_type=json&numOfRows=50`;
+      let data;
+      try {
+        const r = await fetch(url, { signal: AbortSignal.timeout(10000) });
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        data = JSON.parse(await r.text());
+      } catch (e) {
+        throw new HttpError(502, `공휴일 API 호출에 실패했습니다(${m}월). 인증키와 네트워크를 확인하세요. (${e.message})`);
+      }
+      const header = data?.response?.header;
+      if (header && header.resultCode !== '00') throw new HttpError(502, `공휴일 API 오류: ${header.resultMsg || header.resultCode}`);
+      let items = data?.response?.body?.items?.item;
+      if (!items) continue;
+      if (!Array.isArray(items)) items = [items];
+      for (const it of items) {
+        if (it.isHoliday !== 'Y') continue;
+        const s = String(it.locdate);
+        found.push({ date: `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}`, name: String(it.dateName || '공휴일').slice(0, 30) });
+      }
+    }
+    tx(() => {
+      const ins = q('INSERT INTO holidays (date, name) VALUES (?, ?) ON CONFLICT(date) DO UPDATE SET name = excluded.name');
+      for (const h of found) ins.run(h.date, h.name);
+    });
+    return { year, count: found.length };
+  });
+
+  // ---------- 05 일정·배정 ----------
+  on('GET', '/api/schedules', ({ query }) => {
+    const where = ["s.status = 'scheduled'"];
+    const p = [];
+    if (!blank(query.month)) { const { from, to } = monthRange(v.month(query.month)); where.push('s.date BETWEEN ? AND ?'); p.push(from, to); }
+    if (!blank(query.from)) { where.push('s.date >= ?'); p.push(v.date(query.from)); }
+    if (!blank(query.to)) { where.push('s.date <= ?'); p.push(v.date(query.to)); }
+    if (!blank(query.center_id)) { where.push('s.center_id = ?'); p.push(v.id(query.center_id, '센터')); }
+    if (!blank(query.instructor_id)) { where.push('s.instructor_id = ?'); p.push(v.id(query.instructor_id, '강사')); }
+    if (query.filter === 'unassigned') { where.push('s.instructor_id IS NULL AND s.date >= ?'); p.push(localToday()); }
+    if (query.filter === 'missing_record') { where.push('cr.id IS NULL AND s.date < ?'); p.push(localToday()); }
+    return q(`${SCHEDULE_SELECT} WHERE ${where.join(' AND ')} ORDER BY s.date, s.start_time, c.id LIMIT 2000`).all(...p);
+  });
+
+  const scheduleWarnings = (centerId, date, instructorId) => {
+    const w = [];
+    const h = q('SELECT name FROM holidays WHERE date = ?').get(date);
+    if (h) w.push(`${date}은(는) 공휴일(${h.name})입니다.`);
+    if (instructorId && !teachesAt(instructorId, centerId)) w.push('배정한 강사의 담당 센터가 아닙니다.');
+    return w;
+  };
+
+  on('POST', '/api/schedules', ({ body }) => {
+    const centerId = v.id(body.center_id, '센터');
+    const center = mustCenter(centerId);
+    if (!center.active) throw new HttpError(400, '비활성 센터에는 일정을 만들 수 없습니다.');
+    const date = v.date(body.date);
+    const start = v.time(body.start_time, '시작 시간');
+    const end = v.time(body.end_time, '종료 시간');
+    if (end <= start) throw new HttpError(400, '종료 시간은 시작 시간보다 늦어야 합니다.');
+    const instructorId = v.optId(body.instructor_id, '강사');
+    if (instructorId) assertNoConflict(mustActiveInstructor(instructorId), date, start, end);
+    const r = q('INSERT INTO schedules (center_id, date, start_time, end_time, instructor_id) VALUES (?, ?, ?, ?, ?)')
+      .run(centerId, date, start, end, instructorId);
+    return { id: Number(r.lastInsertRowid), warnings: scheduleWarnings(centerId, date, instructorId) };
+  });
+
+  on('POST', '/api/schedules/bulk', ({ body }) => {
+    const centerId = v.id(body.center_id, '센터');
+    const center = mustCenter(centerId);
+    if (!center.active) throw new HttpError(400, '비활성 센터에는 일정을 만들 수 없습니다.');
+    const from = v.date(body.from, '시작일');
+    const to = v.date(body.to, '종료일');
+    if (to < from) throw new HttpError(400, '종료일은 시작일 이후여야 합니다.');
+    if (daysBetween(from, to) > 92) throw new HttpError(400, '반복 생성은 최대 3개월(93일)까지 가능합니다.');
+    const start = v.time(body.start_time, '시작 시간');
+    const end = v.time(body.end_time, '종료 시간');
+    if (end <= start) throw new HttpError(400, '종료 시간은 시작 시간보다 늦어야 합니다.');
+    const weekdays = Array.isArray(body.weekdays) ? body.weekdays.map((d) => v.int(d, '요일', 0, 6)) : [];
+    if (!weekdays.length) throw new HttpError(400, '요일을 하나 이상 선택하세요.');
+    const instructorId = v.optId(body.instructor_id, '강사');
+    const instructor = instructorId ? mustActiveInstructor(instructorId) : null;
+    const skipHolidays = body.skip_holidays !== false;
+
+    const holidays = new Map(q('SELECT date, name FROM holidays WHERE date BETWEEN ? AND ?').all(from, to).map((h) => [h.date, h.name]));
+    const dup = q("SELECT 1 AS x FROM schedules WHERE center_id = ? AND date = ? AND start_time = ? AND status = 'scheduled'");
+    const ins = q('INSERT INTO schedules (center_id, date, start_time, end_time, instructor_id) VALUES (?, ?, ?, ?, ?)');
+    const skipped = [];
+    let created = 0;
+    tx(() => {
+      for (let d = from; d <= to; d = addDays(d, 1)) {
+        if (!weekdays.includes(weekday(d))) continue;
+        if (skipHolidays && holidays.has(d)) { skipped.push({ date: d, reason: `공휴일(${holidays.get(d)})` }); continue; }
+        if (dup.get(centerId, d, start)) { skipped.push({ date: d, reason: '같은 시간 일정이 이미 있음' }); continue; }
+        if (instructor) {
+          const c = findConflict(instructor.id, d, start, end);
+          if (c) { skipped.push({ date: d, reason: `강사 일정 겹침(${c.center_name} ${c.start_time})` }); continue; }
+        }
+        ins.run(centerId, d, start, end, instructorId);
+        created++;
+      }
+    });
+    const warnings = instructor && !teachesAt(instructor.id, centerId) ? ['배정한 강사의 담당 센터가 아닙니다.'] : [];
+    return { created, skipped, warnings };
+  });
+
+  on('GET', '/api/schedules/:id/candidates', ({ params }) => {
+    const s = mustSchedule(v.id(params.id, '일정'));
+    return listInstructors().filter((i) => i.active).map((i) => {
+      const c = findConflict(i.id, s.date, s.start_time, s.end_time, s.id);
+      return {
+        id: i.id, name: i.name, level: i.level,
+        assigned: i.id === s.instructor_id,
+        teaches_here: i.center_ids.includes(s.center_id),
+        conflict: c ? `${c.center_name} ${c.start_time}~${c.end_time}` : null,
+      };
+    });
+  });
+
+  on('PUT', '/api/schedules/:id', ({ params, body }) => {
+    const s = mustSchedule(v.id(params.id, '일정'));
+    if (s.status !== 'scheduled') throw new HttpError(400, '취소된 일정입니다.');
+    assertOpen(s.center_id, s.date);
+    const instructorId = v.optId(body.instructor_id, '강사');
+    if (instructorId === s.instructor_id) return { ok: true, warnings: [] };
+    if (instructorId) assertNoConflict(mustActiveInstructor(instructorId), s.date, s.start_time, s.end_time, s.id);
+    const original = s.original_instructor_id || s.instructor_id || null;
+    q('UPDATE schedules SET instructor_id = ?, original_instructor_id = ? WHERE id = ?')
+      .run(instructorId, original && original !== instructorId ? original : null, s.id);
+    return { ok: true, warnings: scheduleWarnings(s.center_id, s.date, instructorId) };
+  });
+
+  on('DELETE', '/api/schedules/:id', ({ params }) => {
+    const s = mustSchedule(v.id(params.id, '일정'));
+    if (q('SELECT 1 AS x FROM class_records WHERE schedule_id = ?').get(s.id)) throw conflictErr('수업 기록이 있는 일정은 취소할 수 없습니다.');
+    tx(() => {
+      q("UPDATE schedules SET status = 'cancelled' WHERE id = ?").run(s.id);
+      q("UPDATE leave_requests SET status = 'cancelled', decided_at = datetime('now', 'localtime') WHERE schedule_id = ? AND status = 'pending'").run(s.id);
+    });
+    return { ok: true };
+  });
+
+  // ---------- 04 휴무·대타 ----------
+  on('GET', '/api/leave-requests', ({ query }) => {
+    const where = ['1 = 1'];
+    const p = [];
+    if (!blank(query.status)) { where.push('lr.status = ?'); p.push(v.oneOf(query.status, '상태', ['pending', 'approved', 'rejected', 'cancelled'])); }
+    if (!blank(query.instructor_id)) { where.push('lr.instructor_id = ?'); p.push(v.id(query.instructor_id, '강사')); }
+    return q(`${LEAVE_SELECT} WHERE ${where.join(' AND ')}
+      ORDER BY CASE lr.status WHEN 'pending' THEN 0 ELSE 1 END, s.date, s.start_time LIMIT 500`).all(...p);
+  });
+
+  on('POST', '/api/leave-requests', ({ body }) => {
+    const s = mustSchedule(v.id(body.schedule_id, '수업'));
+    const instructor = mustActiveInstructor(v.id(body.instructor_id, '신청 강사'));
+    if (s.status !== 'scheduled') throw new HttpError(400, '취소된 수업입니다.');
+    if (s.instructor_id !== instructor.id) throw new HttpError(400, '본인에게 배정된 수업만 신청할 수 있습니다.');
+    if (s.date < localToday()) throw new HttpError(400, '지난 수업은 신청할 수 없습니다.');
+    if (q("SELECT 1 AS x FROM leave_requests WHERE schedule_id = ? AND status = 'pending'").get(s.id)) throw conflictErr('이 수업에 이미 처리 대기 중인 신청이 있습니다.');
+    const kind = v.oneOf(body.kind || 'leave', '신청 종류', ['leave', 'substitute']);
+    const reason = v.str(body.reason, '사유', { max: 200 });
+    let proposed = null;
+    if (kind === 'substitute') {
+      proposed = v.id(body.proposed_substitute_id, '대타 강사');
+      if (proposed === instructor.id) throw new HttpError(400, '대타 강사는 본인이 아닌 다른 강사여야 합니다.');
+      assertNoConflict(mustActiveInstructor(proposed, '대타 강사'), s.date, s.start_time, s.end_time, s.id);
+    }
+    const r = q('INSERT INTO leave_requests (schedule_id, instructor_id, kind, reason, proposed_substitute_id) VALUES (?, ?, ?, ?, ?)')
+      .run(s.id, instructor.id, kind, reason, proposed);
+    return q(`${LEAVE_SELECT} WHERE lr.id = ?`).get(Number(r.lastInsertRowid));
+  });
+
+  const mustPendingRequest = (id) => {
+    const lr = q('SELECT * FROM leave_requests WHERE id = ?').get(id);
+    if (!lr) throw notFound('신청을 찾을 수 없습니다.');
+    if (lr.status !== 'pending') throw conflictErr('이미 처리된 신청입니다.');
+    return lr;
+  };
+
+  on('POST', '/api/leave-requests/:id/approve', ({ params, body }) => {
+    const lr = mustPendingRequest(v.id(params.id, '신청'));
+    const s = mustSchedule(lr.schedule_id);
+    if (s.status !== 'scheduled') throw new HttpError(400, '취소된 수업입니다.');
+    assertOpen(s.center_id, s.date);
+    const substituteId = v.optId(body.substitute_id, '대타 강사');
+    if (substituteId) {
+      if (substituteId === lr.instructor_id) throw new HttpError(400, '대타 강사는 신청한 강사와 달라야 합니다.');
+      assertNoConflict(mustActiveInstructor(substituteId, '대타 강사'), s.date, s.start_time, s.end_time, s.id);
+    }
+    const note = v.str(body.note, '메모', { max: 200, required: false });
+    tx(() => {
+      q("UPDATE leave_requests SET status = 'approved', substitute_id = ?, admin_note = ?, decided_at = datetime('now', 'localtime') WHERE id = ?")
+        .run(substituteId, note, lr.id);
+      q('UPDATE schedules SET instructor_id = ?, original_instructor_id = COALESCE(original_instructor_id, ?) WHERE id = ?')
+        .run(substituteId, lr.instructor_id, s.id);
+    });
+    return { ok: true, warnings: substituteId ? scheduleWarnings(s.center_id, s.date, substituteId) : ['대타 강사가 정해지지 않아 미배정 수업이 되었습니다.'] };
+  });
+
+  on('POST', '/api/leave-requests/:id/reject', ({ params, body }) => {
+    const lr = mustPendingRequest(v.id(params.id, '신청'));
+    const note = v.str(body.note, '반려 사유', { max: 200, required: false });
+    q("UPDATE leave_requests SET status = 'rejected', admin_note = ?, decided_at = datetime('now', 'localtime') WHERE id = ?").run(note, lr.id);
+    return { ok: true };
+  });
+
+  on('POST', '/api/leave-requests/:id/cancel', ({ params, body }) => {
+    const lr = mustPendingRequest(v.id(params.id, '신청'));
+    if (lr.instructor_id !== v.id(body.instructor_id, '강사')) throw new HttpError(403, '본인 신청만 취소할 수 있습니다.');
+    q("UPDATE leave_requests SET status = 'cancelled', decided_at = datetime('now', 'localtime') WHERE id = ?").run(lr.id);
+    return { ok: true };
+  });
+
+  // ---------- 03 수업 기록 ----------
+  const recordInput = (b, s) => {
+    const r = {
+      actual_instructor_id: blank(b.actual_instructor_id) ? s.instructor_id : v.id(b.actual_instructor_id, '실제 진행 강사'),
+      participants: v.int(b.participants, '참여 인원'),
+      trial_count: v.int(b.trial_count, '체험자 수'),
+      trial_registered: v.int(b.trial_registered, '체험자 중 등록 인원'),
+      new_members: v.int(b.new_members, '신규 등록'),
+      re_registrations: v.int(b.re_registrations, '재등록'),
+      facility_note: v.str(b.facility_note, '시설 특이사항', { max: 300, required: false }),
+      note: v.str(b.note, '메모', { max: 300, required: false }),
+    };
+    if (!r.actual_instructor_id) throw new HttpError(400, '실제 진행 강사를 선택하세요.');
+    mustInstructor(r.actual_instructor_id, '실제 진행 강사');
+    if (r.trial_registered > r.trial_count) throw new HttpError(400, '체험자 중 등록 인원은 체험자 수보다 많을 수 없습니다.');
+    return r;
+  };
+
+  on('GET', '/api/class-records', ({ query }) => {
+    const where = ["s.status = 'scheduled'"];
+    const p = [];
+    if (!blank(query.month)) { const { from, to } = monthRange(v.month(query.month)); where.push('s.date BETWEEN ? AND ?'); p.push(from, to); }
+    if (!blank(query.center_id)) { where.push('s.center_id = ?'); p.push(v.id(query.center_id, '센터')); }
+    if (!blank(query.instructor_id)) {
+      const id = v.id(query.instructor_id, '강사');
+      where.push('(cr.actual_instructor_id = ? OR cr.recorded_by = ?)');
+      p.push(id, id);
+    }
+    return q(`${RECORD_SELECT} WHERE ${where.join(' AND ')} ORDER BY s.date DESC, s.start_time DESC LIMIT 2000`).all(...p);
+  });
+
+  on('POST', '/api/class-records', ({ body }) => {
+    const s = mustSchedule(v.id(body.schedule_id, '수업'));
+    if (s.status !== 'scheduled') throw new HttpError(400, '취소된 수업입니다.');
+    if (s.date > localToday()) throw new HttpError(400, '수업이 끝난 뒤에 기록할 수 있습니다.');
+    if (q('SELECT 1 AS x FROM class_records WHERE schedule_id = ?').get(s.id)) throw conflictErr('이미 기록된 수업입니다. 기존 기록을 수정하세요.');
+    assertOpen(s.center_id, s.date);
+    const recordedBy = v.optId(body.recorded_by, '기록 강사');
+    if (recordedBy && recordedBy !== s.instructor_id) throw new HttpError(403, '본인에게 배정된 수업만 기록할 수 있습니다.');
+    const r = recordInput(body, s);
+    const res = q(`INSERT INTO class_records
+      (schedule_id, actual_instructor_id, participants, trial_count, trial_registered, new_members, re_registrations, facility_note, note, recorded_by)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .run(s.id, r.actual_instructor_id, r.participants, r.trial_count, r.trial_registered, r.new_members, r.re_registrations, r.facility_note, r.note, recordedBy);
+    return q(`${RECORD_SELECT} WHERE cr.id = ?`).get(Number(res.lastInsertRowid));
+  });
+
+  on('PUT', '/api/class-records/:id', ({ params, body }) => {
+    const rec = q('SELECT * FROM class_records WHERE id = ?').get(v.id(params.id, '기록'));
+    if (!rec) throw notFound('수업 기록을 찾을 수 없습니다.');
+    const s = mustSchedule(rec.schedule_id);
+    assertOpen(s.center_id, s.date);
+    const editor = v.optId(body.recorded_by, '기록 강사');
+    if (editor && editor !== rec.recorded_by && editor !== s.instructor_id) throw new HttpError(403, '본인이 기록한 수업만 수정할 수 있습니다.');
+    const r = recordInput(body, s);
+    q(`UPDATE class_records SET actual_instructor_id = ?, participants = ?, trial_count = ?, trial_registered = ?, new_members = ?,
+        re_registrations = ?, facility_note = ?, note = ?, updated_at = datetime('now', 'localtime') WHERE id = ?`)
+      .run(r.actual_instructor_id, r.participants, r.trial_count, r.trial_registered, r.new_members, r.re_registrations, r.facility_note, r.note, rec.id);
+    return q(`${RECORD_SELECT} WHERE cr.id = ?`).get(rec.id);
+  });
+
+  // ---------- 05 센터 제출(정산 확인서) ----------
+  on('GET', '/api/center-reports', ({ query }) => {
+    const centerId = v.id(query.center_id, '센터');
+    const { from, to } = monthRange(v.month(query.month));
+    return q('SELECT * FROM center_reports WHERE center_id = ? AND date BETWEEN ? AND ? ORDER BY date, start_time, id').all(centerId, from, to);
+  });
+
+  on('POST', '/api/center-reports', ({ body }) => {
+    const centerId = v.id(body.center_id, '센터');
+    mustCenter(centerId);
+    const date = v.date(body.date, '수업 날짜');
+    const start = v.time(body.start_time, '시작 시간');
+    const name = v.str(body.instructor_name, '강사명', { max: 30, required: false });
+    assertOpen(centerId, date);
+    const r = q("INSERT INTO center_reports (center_id, date, start_time, instructor_name, source) VALUES (?, ?, ?, ?, 'manual')").run(centerId, date, start, name);
+    return { id: Number(r.lastInsertRowid) };
+  });
+
+  /** 확인서 붙여넣기 등록: 한 줄에 "날짜,시작시간,강사명" (쉼표 또는 탭) */
+  on('POST', '/api/center-reports/import', ({ body }) => {
+    const centerId = v.id(body.center_id, '센터');
+    mustCenter(centerId);
+    const month = v.month(body.month);
+    assertOpen(centerId, `${month}-01`);
+    const text = v.str(body.text, '확인서 내용', { max: 200000 });
+    const rows = [];
+    const errors = [];
+    text.split(/\r?\n/).forEach((line, idx) => {
+      const raw = line.trim();
+      if (!raw) return;
+      const cells = raw.split(/\t|,/).map((c) => c.trim().replace(/^"|"$/g, ''));
+      if (idx === 0 && !/^\d{4}-\d{2}-\d{2}$/.test(cells[0])) return; // 머리글 줄
+      try {
+        const date = v.date(cells[0], `${idx + 1}번째 줄 날짜`);
+        if (date.slice(0, 7) !== month) throw new HttpError(400, `${idx + 1}번째 줄 날짜가 ${month}이(가) 아닙니다.`);
+        const time = v.time((cells[1] || '').padStart(5, '0'), `${idx + 1}번째 줄 시작 시간`);
+        const name = v.str(cells[2] || '', `${idx + 1}번째 줄 강사명`, { max: 30, required: false });
+        rows.push([date, time, name]);
+      } catch (e) {
+        errors.push(e.message);
+      }
+    });
+    if (errors.length) throw new HttpError(400, `${errors.length}개 줄에 오류가 있어 등록하지 않았습니다. ${errors.slice(0, 3).join(' ')}`);
+    if (!rows.length) throw new HttpError(400, '등록할 수업이 없습니다.');
+    const { from, to } = monthRange(month);
+    tx(() => {
+      if (body.replace) q('DELETE FROM center_reports WHERE center_id = ? AND date BETWEEN ? AND ?').run(centerId, from, to);
+      const ins = q("INSERT INTO center_reports (center_id, date, start_time, instructor_name, source) VALUES (?, ?, ?, ?, 'import')");
+      for (const r of rows) ins.run(centerId, ...r);
+    });
+    return { imported: rows.length };
+  });
+
+  on('DELETE', '/api/center-reports/:id', ({ params }) => {
+    const r = q('SELECT * FROM center_reports WHERE id = ?').get(v.id(params.id, '센터 보고'));
+    if (!r) throw notFound('센터 보고를 찾을 수 없습니다.');
+    assertOpen(r.center_id, r.date);
+    q('DELETE FROM center_reports WHERE id = ?').run(r.id);
+    return { ok: true };
+  });
+
+  // ---------- 06 자동 대조 / 07 확정 ----------
+  const confirmationOf = (centerId, month) => q('SELECT * FROM confirmations WHERE center_id = ? AND month = ?').get(centerId, month) || null;
+
+  on('GET', '/api/reconciliation', ({ query }) => {
+    const month = v.month(query.month);
+    return q('SELECT * FROM centers WHERE active = 1 OR id IN (SELECT center_id FROM confirmations WHERE month = ?) ORDER BY id').all(month)
+      .map((c) => ({ center_id: c.id, name: c.name, rate: c.rate, summary: reconcileCenter(db, c.id, month).summary, confirmation: confirmationOf(c.id, month) }));
+  });
+
+  on('GET', '/api/reconciliation/:centerId', ({ params, query }) => {
+    const center = mustCenter(v.id(params.centerId, '센터'));
+    const month = v.month(query.month);
+    return { center, month, ...reconcileCenter(db, center.id, month), confirmation: confirmationOf(center.id, month) };
+  });
+
+  on('POST', '/api/reconciliation/:centerId/decisions', ({ params, body }) => {
+    const center = mustCenter(v.id(params.centerId, '센터'));
+    const month = v.month(body.month);
+    const key = typeof body.key === 'string' ? body.key : '';
+    if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(key) || key.slice(0, 7) !== month) throw new HttpError(400, '대조할 수업이 올바르지 않습니다.');
+    assertOpen(center.id, key.slice(0, 10));
+    const decision = v.oneOf(body.decision, '판단', ['accept', 'reject', 'clear']);
+    if (decision === 'clear') {
+      q('DELETE FROM recon_decisions WHERE center_id = ? AND month = ? AND slot_key = ?').run(center.id, month, key);
+      return { ok: true };
+    }
+    const row = reconcileCenter(db, center.id, month).rows.find((r) => r.key === key);
+    if (!row || row.status === 'match') throw new HttpError(400, '확인이 필요한 불일치 수업이 아닙니다.');
+    const instructorId = decision === 'accept' ? v.id(body.instructor_id, '지급 대상 강사') : null;
+    if (instructorId) mustInstructor(instructorId, '지급 대상 강사');
+    const note = v.str(body.note, '메모', { max: 200, required: false });
+    q(`INSERT INTO recon_decisions (center_id, month, slot_key, decision, instructor_id, note) VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT(center_id, month, slot_key) DO UPDATE SET decision = excluded.decision, instructor_id = excluded.instructor_id,
+       note = excluded.note, decided_at = datetime('now', 'localtime')`).run(center.id, month, key, decision, instructorId, note);
+    return { ok: true };
+  });
+
+  on('POST', '/api/confirmations', ({ body }) => {
+    const center = mustCenter(v.id(body.center_id, '센터'));
+    const month = v.month(body.month);
+    if (confirmationOf(center.id, month)) throw conflictErr('이미 확정된 센터입니다.');
+    if (month >= localToday().slice(0, 7) && !body.force_current) {
+      throw new HttpError(400, '진행 중인 달은 월말이 지난 뒤 확정하세요.');
+    }
+    const { summary, rows } = reconcileCenter(db, center.id, month);
+    if (summary.unresolved) throw conflictErr(`확인하지 않은 불일치 수업이 ${summary.unresolved}건 있습니다.`);
+    const counted = rows.filter((r) => r.counted);
+    if (counted.some((r) => !r.pay_instructor_id)) throw conflictErr('지급 대상 강사가 정해지지 않은 수업이 있습니다.');
+    const rates = new Map(q('SELECT id, rate FROM instructors').all().map((i) => [i.id, i.rate]));
+    return tx(() => {
+      const r = q('INSERT INTO confirmations (center_id, month, confirmed_count, center_rate) VALUES (?, ?, ?, ?)').run(center.id, month, counted.length, center.rate);
+      const cid = Number(r.lastInsertRowid);
+      const ins = q('INSERT INTO confirmation_items (confirmation_id, date, start_time, instructor_id, instructor_rate) VALUES (?, ?, ?, ?, ?)');
+      for (const row of counted) ins.run(cid, row.date, row.start_time, row.pay_instructor_id, rates.get(row.pay_instructor_id) ?? 0);
+      return confirmationOf(center.id, month);
+    });
+  });
+
+  on('DELETE', '/api/confirmations/:centerId/:month', ({ params }) => {
+    const centerId = v.id(params.centerId, '센터');
+    const month = v.month(params.month);
+    const conf = confirmationOf(centerId, month);
+    if (!conf) throw notFound('확정 내역이 없습니다.');
+    tx(() => {
+      q('DELETE FROM confirmation_items WHERE confirmation_id = ?').run(conf.id);
+      q('DELETE FROM confirmations WHERE id = ?').run(conf.id);
+    });
+    return { ok: true };
+  });
+
+  // ---------- 08 정산 ----------
+  on('GET', '/api/settlement', ({ query }) => buildSettlement(db, v.month(query.month)));
+
+  on('POST', '/api/adjustments', ({ body }) => {
+    const month = v.month(body.month);
+    const type = v.oneOf(body.target_type, '조정 대상 종류', ['center', 'instructor']);
+    const targetId = v.id(body.target_id, '조정 대상');
+    if (type === 'center') mustCenter(targetId); else mustInstructor(targetId);
+    const amount = v.int(body.amount, '조정 금액', -10000000, 10000000);
+    if (amount === 0) throw new HttpError(400, '조정 금액은 0이 아니어야 합니다.');
+    const reason = v.str(body.reason, '조정 사유', { max: 200 });
+    const r = q('INSERT INTO adjustments (month, target_type, target_id, amount, reason) VALUES (?, ?, ?, ?, ?)').run(month, type, targetId, amount, reason);
+    return { id: Number(r.lastInsertRowid) };
+  });
+
+  on('DELETE', '/api/adjustments/:id', ({ params }) => {
+    q('DELETE FROM adjustments WHERE id = ?').run(v.id(params.id, '조정'));
+    return { ok: true };
+  });
+
+  /** 자동화 #11 최종 급여 정리 파일. 엑셀에서 바로 열리는 UTF-8(BOM) CSV입니다. */
+  on('GET', '/api/settlement/export', ({ query }) => {
+    const month = v.month(query.month);
+    const s = buildSettlement(db, month);
+    const lines = [];
+    const row = (...cells) => lines.push(cells.map(csvCell).join(','));
+    row('M-SPINNING OPS 최종 급여 정리 파일');
+    row('정산 월', month);
+    row('생성 시각', new Date().toLocaleString('ko-KR'));
+    row('기준', '관리자가 확정한 수업 횟수 × 확정 시점 단가 + 조정 금액. 미확정 센터는 합계에서 제외.');
+    row();
+    row('[센터별 청구 금액]');
+    row('센터', '상태', '확정 수업 횟수', '청구 단가', '기본 금액', '조정 금액', '청구 금액');
+    for (const c of s.centers) {
+      if (c.status === 'confirmed') row(c.name, '확정', c.count, c.rate, c.base, c.adjustment, c.total);
+      else row(c.name, '미확정(합계 제외)', '', c.rate, '', '', '');
+    }
+    row('합계(확정 센터)', `${s.totals.confirmed_centers}/${s.totals.total_centers}`, s.totals.confirmed_classes, '', '', '', s.totals.billing);
+    row();
+    row('[강사별 지급 예정 금액]');
+    row('강사', '레벨', '확정 수업 횟수', '센터별 내역', '기본 금액', '조정 금액', '지급 예정 금액');
+    for (const i of s.instructors) {
+      if (!i.count && !i.adjustment) continue;
+      row(i.name, i.level, i.count, i.by_center.map((b) => `${b.center_name} ${b.count}회`).join(' / '), i.base, i.adjustment, i.total);
+    }
+    row('합계', '', '', '', '', '', s.totals.payout);
+    row();
+    row('[조정 내역]');
+    row('대상 종류', '대상', '금액', '사유');
+    for (const a of s.adjustments) row(a.target_type === 'center' ? '센터' : '강사', a.target_name, a.amount, a.reason);
+    const body = `﻿${lines.join('\r\n')}\r\n`;
+    const filename = `최종급여정리_${month}.csv`;
+    return {
+      __raw: true,
+      filename,
+      headers: {
+        'Content-Type': 'text/csv; charset=utf-8',
+        'Content-Disposition': `attachment; filename="settlement_${month}.csv"; filename*=UTF-8''${encodeURIComponent(filename)}`,
+        'Cache-Control': 'no-store',
+      },
+      body,
+    };
+  });
+
+  // ---------- 01 대시보드 ----------
+  on('GET', '/api/dashboard', () => {
+    const today = localToday();
+    const month = today.slice(0, 7);
+    const prev = shiftMonth(month, -1);
+    const { from, to } = monthRange(month);
+    const count = (sql, ...p) => q(sql).get(...p).n;
+
+    const stats = {
+      instructors: count('SELECT COUNT(*) AS n FROM instructors WHERE active = 1'),
+      centers: count('SELECT COUNT(*) AS n FROM centers WHERE active = 1'),
+      month_classes: count("SELECT COUNT(*) AS n FROM schedules WHERE status = 'scheduled' AND date BETWEEN ? AND ?", from, to),
+      month_done: count("SELECT COUNT(*) AS n FROM schedules WHERE status = 'scheduled' AND date BETWEEN ? AND ? AND date < ?", from, to, today),
+      month_records: count(`SELECT COUNT(*) AS n FROM class_records cr JOIN schedules s ON s.id = cr.schedule_id
+                            WHERE s.status = 'scheduled' AND s.date BETWEEN ? AND ?`, from, to),
+      month_substitutes: count("SELECT COUNT(*) AS n FROM schedules WHERE status = 'scheduled' AND original_instructor_id IS NOT NULL AND date BETWEEN ? AND ?", from, to),
+      pending_requests: count("SELECT COUNT(*) AS n FROM leave_requests WHERE status = 'pending'"),
+    };
+    const unassigned = count("SELECT COUNT(*) AS n FROM schedules WHERE status = 'scheduled' AND instructor_id IS NULL AND date >= ?", today);
+    const missing = count(`SELECT COUNT(*) AS n FROM schedules s LEFT JOIN class_records cr ON cr.schedule_id = s.id
+                           WHERE s.status = 'scheduled' AND cr.id IS NULL AND s.date < ? AND s.date >= ?`, today, `${prev}-01`);
+
+    const centers = q('SELECT id, name FROM centers WHERE active = 1 ORDER BY id').all();
+    const recon = [prev, month].map((m) => ({
+      month: m,
+      centers: centers.map((c) => ({ center_id: c.id, name: c.name, ...reconcileCenter(db, c.id, m).summary, confirmation: confirmationOf(c.id, m) })),
+    }));
+    const prevOpen = recon[0].centers.filter((c) => !c.confirmation);
+    const tasks = [
+      { key: 'leave', label: '승인 대기 중인 휴무·대타 신청', count: stats.pending_requests, link: 'leave' },
+      { key: 'unassigned', label: '강사가 배정되지 않은 예정 수업', count: unassigned, link: 'schedules-unassigned' },
+      { key: 'missing', label: '수업 기록이 없는 지난 수업', count: missing, link: 'records-missing' },
+      { key: 'mismatch', label: `${prev} 확인이 필요한 불일치 수업`, count: prevOpen.reduce((s, c) => s + c.unresolved, 0), link: `reconcile-${prev}` },
+      { key: 'confirm', label: `${prev} 실적 미확정 센터`, count: prevOpen.length, link: `reconcile-${prev}` },
+    ];
+    return {
+      today, month, prev, stats, tasks, recon,
+      today_classes: q(`${SCHEDULE_SELECT} WHERE s.date = ? AND s.status = 'scheduled' ORDER BY s.start_time, c.id`).all(today),
+      prev_settlement: buildSettlement(db, prev).totals,
+    };
+  });
+
+  // ---------- 강사 모바일 화면 ----------
+  on('GET', '/api/instructors/:id/home', ({ params, query }) => {
+    const instructor = mustInstructor(v.id(params.id, '강사'));
+    const today = localToday();
+    const month = blank(query.month) ? today.slice(0, 7) : v.month(query.month);
+    const { from, to } = monthRange(month);
+    const id = instructor.id;
+
+    const upcoming = q(`${SCHEDULE_SELECT} WHERE s.instructor_id = ? AND s.status = 'scheduled' AND s.date BETWEEN ? AND ?
+                        ORDER BY s.date, s.start_time`).all(id, today, addDays(today, 30));
+    const toRecord = q(`${SCHEDULE_SELECT} WHERE s.instructor_id = ? AND s.status = 'scheduled' AND cr.id IS NULL
+                        AND s.date <= ? AND s.date >= ? ORDER BY s.date DESC, s.start_time DESC`).all(id, today, `${shiftMonth(today.slice(0, 7), -1)}-01`);
+    const records = q(`${RECORD_SELECT} WHERE (cr.actual_instructor_id = ? OR cr.recorded_by = ?) AND s.date BETWEEN ? AND ?
+                       ORDER BY s.date DESC, s.start_time DESC`).all(id, id, from, to);
+    const requests = q(`${LEAVE_SELECT} WHERE lr.instructor_id = ? ORDER BY lr.id DESC LIMIT 30`).all(id);
+
+    const confirmed = q(`SELECT cf.center_id, ct.name AS center_name, COUNT(*) AS cnt, SUM(ci.instructor_rate) AS amount
+                           FROM confirmation_items ci JOIN confirmations cf ON cf.id = ci.confirmation_id JOIN centers ct ON ct.id = cf.center_id
+                          WHERE cf.month = ? AND ci.instructor_id = ? GROUP BY cf.center_id`).all(month, id);
+    const adjustment = q("SELECT COALESCE(SUM(amount), 0) AS n FROM adjustments WHERE month = ? AND target_type = 'instructor' AND target_id = ?").get(month, id).n;
+    const confirmedCenters = new Set(q('SELECT center_id FROM confirmations WHERE month = ?').all(month).map((r) => r.center_id));
+    const pendingRecords = records.filter((r) => r.actual_instructor_id === id && !confirmedCenters.has(r.center_id));
+    const amount = confirmed.reduce((s, r) => s + r.amount, 0);
+
+    return {
+      instructor: { id, name: instructor.name, level: instructor.level, rate: instructor.rate },
+      today, month, upcoming, to_record: toRecord, records, requests,
+      earnings: {
+        recorded: records.filter((r) => r.actual_instructor_id === id).length,
+        confirmed_count: confirmed.reduce((s, r) => s + r.cnt, 0),
+        confirmed_amount: amount,
+        adjustment,
+        total: amount + adjustment,
+        by_center: confirmed,
+        pending_count: pendingRecords.length,
+        pending_estimate: pendingRecords.length * instructor.rate,
+      },
+    };
+  });
+
+  const findRoute = (method, pathname) => {
+    const route = routes.find((r) => r.method === method && r.re.test(pathname));
+    if (!route) throw notFound('요청한 API가 없습니다.');
+    const m = pathname.match(route.re);
+    const params = {};
+    route.keys.forEach((k, i) => { params[k] = decodeURIComponent(m[i + 1]); });
+    return { route, params };
+  };
+
+  /** HTTP 없이 API를 호출합니다(웹 체험판과 테스트에서 사용). 결과는 { status, data } 입니다. */
+  async function dispatch(method, pathname, query = {}, body = {}) {
+    try {
+      const { route, params } = findRoute(method, pathname);
+      const input = body && typeof body === 'object' && !Array.isArray(body) ? body : {};
+      const result = await route.fn({ params, query, body: input });
+      return { status: 200, data: result ?? { ok: true } };
+    } catch (e) {
+      if (e instanceof HttpError) return { status: e.status, data: { error: e.message } };
+      if (e instanceof URIError) return { status: 400, data: { error: '주소가 올바르지 않습니다.' } };
+      console.error(e);
+      return { status: 500, data: { error: '서버 오류가 발생했습니다.' } };
+    }
+  }
+
+  async function handle(req, res, url) {
+    let body = {};
+    if (['POST', 'PUT'].includes(req.method)) {
+      try { body = await readJson(req); } catch (e) {
+        send(res, e.status || 400, { error: e.message });
+        return;
+      }
+    }
+    const { status, data } = await dispatch(req.method, url.pathname, Object.fromEntries(url.searchParams), body);
+    if (status === 200 && data && data.__raw) {
+      res.writeHead(200, data.headers);
+      res.end(data.body);
+      return;
+    }
+    send(res, status, data);
+  }
+
+  return { handle, dispatch };
+}
+
+module.exports = { createApi };
+
+}
+};
+</script>
+<script>
+/* 웹 체험판 실행기
+ * 서버판(src/*.js)과 같은 API 코드를 브라우저 안에서 돌립니다.
+ * - 데이터베이스: sql.js(SQLite를 브라우저용으로 옮긴 것). 서버판의 node:sqlite와 같은 SQL을 씁니다.
+ * - 저장: 이 브라우저의 IndexedDB. 방문자마다 자기 체험 데이터를 따로 가집니다.
+ * build-web.js가 이 파일 위에 src 모듈을 __OPS_MODULES로 묶어 넣습니다.
+ */
+(function () {
+  'use strict';
+
+  const STORE_DB = 'm-spinning-ops';
+  const STORE_KEY = 'db-v1';
+  const procShim = { env: { OPS_EDITION: 'web' } };
+
+  // ---------- CommonJS 모듈 묶음 ----------
+  const cache = {};
+  function req(name) {
+    const key = name.replace(/^\.\//, '');
+    if (cache[key]) return cache[key].exports;
+    const fn = window.__OPS_MODULES[key];
+    if (!fn) throw new Error(`모듈 없음: ${name}`);
+    const module = { exports: {} };
+    cache[key] = module;
+    fn(module, module.exports, req, procShim);
+    return module.exports;
+  }
+
+  // ---------- node:sqlite(DatabaseSync)와 같은 모양의 감싸개 ----------
+  const norm = (p) => p.map((x) => (x === undefined ? null : typeof x === 'boolean' ? (x ? 1 : 0) : x));
+  class Statement {
+    constructor(raw, sql) { this.raw = raw; this.sql = sql; }
+    _run(params, each) {
+      const st = this.raw.prepare(this.sql);
+      try {
+        if (params.length) st.bind(norm(params));
+        return each(st);
+      } finally { st.free(); }
+    }
+    all(...p) { return this._run(p, (st) => { const out = []; while (st.step()) out.push(st.getAsObject()); return out; }); }
+    get(...p) { return this._run(p, (st) => (st.step() ? st.getAsObject() : undefined)); }
+    run(...p) {
+      this._run(p, (st) => { st.step(); });
+      const last = this.raw.exec('SELECT last_insert_rowid() AS id');
+      return { changes: this.raw.getRowsModified(), lastInsertRowid: last.length ? last[0].values[0][0] : 0 };
+    }
+  }
+  class Database {
+    constructor(raw) { this.raw = raw; }
+    prepare(sql) { return new Statement(this.raw, sql); }
+    exec(sql) { this.raw.exec(sql); }
+  }
+
+  // ---------- IndexedDB 저장 ----------
+  function idb() {
+    return new Promise((resolve, reject) => {
+      let r;
+      try { r = indexedDB.open(STORE_DB, 1); } catch (e) { reject(e); return; }
+      r.onupgradeneeded = () => r.result.createObjectStore('kv');
+      r.onsuccess = () => resolve(r.result);
+      r.onerror = () => reject(r.error);
+    });
+  }
+  async function loadBytes() {
+    try {
+      const d = await idb();
+      return await new Promise((resolve) => {
+        const g = d.transaction('kv').objectStore('kv').get(STORE_KEY);
+        g.onsuccess = () => resolve(g.result || null);
+        g.onerror = () => resolve(null);
+      });
+    } catch { return null; }
+  }
+  async function writeBytes(bytes) {
+    try {
+      const d = await idb();
+      await new Promise((resolve, reject) => {
+        const t = d.transaction('kv', 'readwrite');
+        if (bytes) t.objectStore('kv').put(bytes, STORE_KEY); else t.objectStore('kv').delete(STORE_KEY);
+        t.oncomplete = resolve;
+        t.onerror = () => reject(t.error);
+      });
+      return true;
+    } catch { return false; }
+  }
+
+  // ---------- 시작 ----------
+  let SQL = null;
+  let db = null;
+  let api = null;
+  let persistent = true;
+  let saveTimer = null;
+
+  function freshDatabase(bytes) {
+    const raw = bytes ? new SQL.Database(bytes) : new SQL.Database();
+    raw.exec('PRAGMA foreign_keys = ON;');
+    const wrapped = new Database(raw);
+    wrapped.exec(req('./schema').SCHEMA);
+    if (!bytes) req('./seed').seed(wrapped);
+    return wrapped;
+  }
+
+  async function save() {
+    clearTimeout(saveTimer);
+    saveTimer = null;
+    if (!db) return;
+    const bytes = db.raw.export();
+    db.raw.exec('PRAGMA foreign_keys = ON;'); // export()가 연결을 다시 열어 설정이 풀리는 것을 막습니다.
+    persistent = await writeBytes(bytes);
+  }
+  const scheduleSave = () => { clearTimeout(saveTimer); saveTimer = setTimeout(save, 250); };
+
+  const ready = (async () => {
+    if (typeof window.initSqlJs !== 'function') throw new Error('데이터 엔진(sql.js)을 불러오지 못했습니다. 인터넷 연결을 확인하고 새로고침하세요.');
+    SQL = await window.initSqlJs();
+    const bytes = await loadBytes();
+    try {
+      db = freshDatabase(bytes);
+    } catch (e) {
+      console.warn('저장된 체험 데이터를 읽지 못해 새로 만듭니다.', e);
+      db = freshDatabase(null);
+    }
+    api = req('./api').createApi(db);
+    if (!bytes) await save();
+  })();
+
+  addEventListener('pagehide', () => { if (saveTimer) save(); });
+
+  // claude.ai에 발행된 페이지에서는 내려받기 권한(downloads)을 씁니다. 없으면 복사 창으로 대신합니다.
+  let downloads = null;
+  try {
+    if (window.claude && typeof window.claude.use === 'function') {
+      window.claude.use('downloads').then((d) => { downloads = d; }, () => {});
+    }
+  } catch { /* 권한 없음 */ }
+
+  async function copyDialog(filename, text) {
+    const dlg = document.createElement('dialog');
+    dlg.innerHTML = `<div class="dlg-head"><h2></h2><button type="button" class="close" aria-label="닫기">×</button></div>
+      <div class="dlg-body"><p class="muted small">이 화면에서는 파일을 바로 저장할 수 없어 내용을 보여 드립니다. 복사해서 메모장에 붙여 넣고
+      <b class="fname"></b> 이름으로 저장하면 엑셀에서 열립니다.</p>
+      <textarea readonly rows="12" style="width:100%;font:12px/1.4 ui-monospace,Consolas,monospace"></textarea>
+      <div class="form-actions"><button type="button" class="close2">닫기</button><button type="button" class="primary copy">전체 복사</button></div></div>`;
+    dlg.querySelector('h2').textContent = filename;
+    dlg.querySelector('.fname').textContent = filename;
+    dlg.querySelector('textarea').value = text.replace(/^﻿/, '');
+    document.body.appendChild(dlg);
+    const close = () => { dlg.close(); dlg.remove(); };
+    dlg.querySelector('.close').onclick = close;
+    dlg.querySelector('.close2').onclick = close;
+    dlg.querySelector('.copy').onclick = async () => {
+      try { await navigator.clipboard.writeText(dlg.querySelector('textarea').value); window.toast && toast('복사했습니다.'); } catch {
+        dlg.querySelector('textarea').select();
+        window.toast && toast('자동 복사가 막혀 있습니다. 선택된 내용을 Ctrl+C로 복사하세요.', 'warn');
+      }
+    };
+    dlg.showModal();
+  }
+
+  window.OPS_LOCAL = {
+    ready,
+    isPersistent: () => persistent,
+    async request(method, url, body) {
+      await ready;
+      const u = new URL(url, 'https://ops.local');
+      const input = body === undefined ? {} : JSON.parse(JSON.stringify(body));
+      const res = await api.dispatch(method, u.pathname, Object.fromEntries(u.searchParams), input);
+      if (method !== 'GET' && res.status === 200) scheduleSave();
+      return res;
+    },
+    /** 체험 데이터를 처음 상태로 되돌립니다. */
+    async reset() {
+      await ready;
+      db.raw.close();
+      db = freshDatabase(null);
+      api = req('./api').createApi(db);
+      await save();
+    },
+    async saveFile(filename, text) {
+      if (downloads) {
+        try {
+          await downloads.save({ filename, data: text });
+          window.toast && toast('파일을 저장했습니다.');
+          return true;
+        } catch (e) {
+          if (e && e.code === 'declined') return false;
+          if (e && e.code === 'rate_limited') { window.toast && toast('잠시 뒤 다시 눌러 주세요.', 'warn'); return false; }
+        }
+      }
+      await copyDialog(filename, text);
+      return false;
+    },
+  };
+})();
+
+</script>
+<script>
+'use strict';
+
+/* 관리자 화면과 강사 화면이 함께 쓰는 도구 */
+
+const API = {
+  async req(method, url, body) {
+    // 웹 체험판: 서버 대신 브라우저 안의 데이터베이스로 같은 API를 처리합니다.
+    if (window.OPS_LOCAL) {
+      const { status, data } = await window.OPS_LOCAL.request(method, url, body);
+      if (status !== 200) throw new Error((data && data.error) || `요청에 실패했습니다. (${status})`);
+      return data;
+    }
+    const opt = { method, headers: {} };
+    if (body !== undefined) {
+      opt.headers['Content-Type'] = 'application/json';
+      opt.body = JSON.stringify(body);
+    }
+    const res = await fetch(url, opt);
+    let data = null;
+    try { data = await res.json(); } catch { /* 본문 없음 */ }
+    if (!res.ok) throw new Error((data && data.error) || `요청에 실패했습니다. (${res.status})`);
+    return data;
+  },
+  get(url, params) { return API.req('GET', params ? `${url}?${qs(params)}` : url); },
+  post(url, body) { return API.req('POST', url, body || {}); },
+  put(url, body) { return API.req('PUT', url, body || {}); },
+  del(url) { return API.req('DELETE', url); },
+};
+
+function qs(obj) {
+  const p = new URLSearchParams();
+  for (const [k, val] of Object.entries(obj)) if (val !== undefined && val !== null && val !== '') p.set(k, val);
+  return p.toString();
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+const won = (n) => (n === null || n === undefined ? '-' : `${Number(n).toLocaleString('ko-KR')}원`);
+const WD = ['일', '월', '화', '수', '목', '금', '토'];
+const pad2 = (n) => String(n).padStart(2, '0');
+
+function fmtDate(s, withYear = false) {
+  if (!s) return '';
+  const [y, m, d] = s.split('-').map(Number);
+  const w = WD[new Date(y, m - 1, d).getDay()];
+  return `${withYear ? `${y}. ` : ''}${m}/${d}(${w})`;
+}
+
+function fmtMonth(m) {
+  const [y, mo] = m.split('-').map(Number);
+  return `${y}년 ${mo}월`;
+}
+
+function localDate(d = new Date()) {
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+
+function shiftMonth(month, n) {
+  const [y, m] = month.split('-').map(Number);
+  const d = new Date(y, m - 1 + n, 1);
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`;
+}
+
+function toast(msg, type = 'ok') {
+  let box = document.querySelector('.toast-box');
+  if (!box) {
+    box = document.createElement('div');
+    box.className = 'toast-box';
+    box.setAttribute('role', 'status');
+    document.body.appendChild(box);
+  }
+  const t = document.createElement('div');
+  t.className = `toast ${type === 'ok' ? '' : type}`;
+  t.textContent = msg;
+  box.appendChild(t);
+  setTimeout(() => t.remove(), type === 'bad' ? 6000 : 3500);
+}
+
+function showWarnings(res) {
+  (res && res.warnings ? res.warnings : []).forEach((w) => toast(w, 'warn'));
+}
+
+/** 폼 값을 객체로. data-type="int"는 문자열 그대로 두고 서버에서 검증합니다. */
+function formValues(form) {
+  const out = {};
+  for (const el of form.elements) {
+    if (!el.name || el.disabled) continue;
+    if (el.type === 'checkbox') {
+      if (el.dataset.multi) {
+        out[el.name] = out[el.name] || [];
+        if (el.checked) out[el.name].push(el.value);
+      } else out[el.name] = el.checked;
+    } else if (el.type === 'radio') {
+      if (el.checked) out[el.name] = el.value;
+    } else out[el.name] = el.value;
+  }
+  return out;
+}
+
+/** <dialog> 모달. onSubmit이 true가 아닌 값을 돌려주면 닫힙니다. 오류는 모달 안에 표시합니다. */
+function openModal(title, bodyHtml, onSubmit) {
+  const dlg = document.createElement('dialog');
+  dlg.innerHTML = `
+    <div class="dlg-head"><h2>${esc(title)}</h2><button type="button" class="close" aria-label="닫기">×</button></div>
+    <div class="dlg-body"><form novalidate>${bodyHtml}<div class="error-box hidden" role="alert"></div></form></div>`;
+  document.body.appendChild(dlg);
+  const form = dlg.querySelector('form');
+  const errBox = dlg.querySelector('.error-box');
+  const close = () => { dlg.close(); dlg.remove(); };
+  dlg.querySelector('.close').addEventListener('click', close);
+  dlg.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
+  form.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', close));
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = form.querySelector('button[type=submit]');
+    errBox.classList.add('hidden');
+    if (btn) btn.disabled = true;
+    try {
+      const keep = await onSubmit(formValues(form), form);
+      if (keep !== true) close();
+    } catch (err) {
+      errBox.textContent = err.message;
+      errBox.classList.remove('hidden');
+      errBox.style.marginTop = '12px';
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  });
+  dlg.showModal();
+  const first = form.querySelector('input:not([type=hidden]), select, textarea');
+  if (first) first.focus();
+  return { dlg, form, close };
+}
+
+/** 확인 창. 브라우저 기본 confirm()은 막히는 환경이 있어 화면 안 대화상자로 묻습니다. Promise<boolean> */
+function confirmBox(message, okLabel = '확인') {
+  return new Promise((resolve) => {
+    const dlg = document.createElement('dialog');
+    dlg.className = 'confirm';
+    dlg.innerHTML = `<div class="dlg-body"><p class="confirm-msg"></p>
+      <div class="form-actions"><button type="button" data-v="0">취소</button><button type="button" class="primary" data-v="1"></button></div></div>`;
+    dlg.querySelector('.confirm-msg').textContent = message;
+    dlg.querySelector('[data-v="1"]').textContent = okLabel;
+    document.body.appendChild(dlg);
+    const done = (v) => { dlg.close(); dlg.remove(); resolve(v); };
+    dlg.addEventListener('cancel', (e) => { e.preventDefault(); done(false); });
+    dlg.querySelectorAll('[data-v]').forEach((b) => b.addEventListener('click', () => done(b.dataset.v === '1')));
+    dlg.showModal();
+    dlg.querySelector('[data-v="1"]').focus();
+  });
+}
+
+/** 파일 내려받기. 웹 체험판은 OPS_LOCAL.saveFile(내려받기 권한 또는 복사 창)을 씁니다. */
+async function saveTextFile(filename, text, type = 'text/csv;charset=utf-8') {
+  if (window.OPS_LOCAL && window.OPS_LOCAL.saveFile) return window.OPS_LOCAL.saveFile(filename, text, type);
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return true;
+}
+
+const LEAVE_STATUS = {
+  pending: ['승인 대기', 'warn'],
+  approved: ['승인', 'ok'],
+  rejected: ['반려', 'bad'],
+  cancelled: ['취소', ''],
+};
+const LEAVE_KIND = { leave: '휴무', substitute: '대타 제안' };
+const RECON_STATUS = {
+  match: ['일치', 'ok'],
+  instructor_mismatch: ['강사명 다름', 'bad'],
+  center_missing: ['센터 보고 없음', 'bad'],
+  instructor_missing: ['강사 기록 없음', 'bad'],
+  duplicate: ['중복', 'bad'],
+};
+
+const badge = (text, cls = '') => `<span class="badge ${cls}">${esc(text)}</span>`;
+const statusBadge = (map, key) => { const [t, c] = map[key] || [key, '']; return badge(t, c); };
+
+/** 수업 기록 입력 폼(관리자·강사 공용). 숫자는 0~999 정수만 허용됩니다. */
+function recordFormHtml(schedule, instructors, rec) {
+  const r = rec || {};
+  const actual = r.actual_instructor_id || schedule.instructor_id || '';
+  const num = (name, label) => `
+    <div class="field"><label>${label}
+      <input name="${name}" type="number" inputmode="numeric" min="0" max="999" step="1" required value="${esc(r[name] ?? '')}"></label></div>`;
+  return `
+    <p class="muted small">${esc(fmtDate(schedule.date, true))} ${esc(schedule.start_time)}~${esc(schedule.end_time)} · ${esc(schedule.center_name)}</p>
+    <div class="form-grid m-form">
+      <div class="field full"><label>실제 진행 강사
+        <select name="actual_instructor_id" required>
+          ${instructors.map((i) => `<option value="${i.id}" ${i.id === actual ? 'selected' : ''}>${esc(i.name)} (${esc(i.level)})</option>`).join('')}
+        </select></label></div>
+      ${num('participants', '참여 인원')}
+      ${num('trial_count', '체험자 수')}
+      ${num('trial_registered', '체험자 중 등록')}
+      ${num('new_members', '신규 등록')}
+      ${num('re_registrations', '재등록')}
+      <div class="field full"><label>시설 특이사항
+        <input name="facility_note" maxlength="300" placeholder="예: 바이크 3번 페달 소음" value="${esc(r.facility_note || '')}"></label></div>
+      <div class="field full"><label>메모
+        <input name="note" maxlength="300" value="${esc(r.note || '')}"></label></div>
+    </div>
+    <p class="hint">숫자는 0 이상 999 이하의 정수만 입력할 수 있습니다.</p>
+    <div class="form-actions"><button type="button" data-close>취소</button><button type="submit" class="primary">${rec ? '기록 수정' : '기록 저장'}</button></div>`;
+}
+
+</script>
+<script>
+(function () {
+'use strict';
+
+/* 본사 관리자 화면 (해시 라우팅: #view, #view-2026-11, #view-2026-11-c2) */
+
+const main = document.getElementById('main');
+const state = { today: localDate(), month: localDate().slice(0, 7), centers: [], instructors: [], levels: [] };
+
+const activeCenters = () => state.centers.filter((c) => c.active);
+const activeInstructors = () => state.instructors.filter((i) => i.active);
+const centerName = (id) => (state.centers.find((c) => c.id === id) || {}).name || '-';
+const isMonth = (s) => /^\d{4}-\d{2}$/.test(s || '');
+
+async function loadRefs() {
+  const [meta, centers, inst] = await Promise.all([API.get('/api/meta'), API.get('/api/centers'), API.get('/api/instructors')]);
+  state.today = meta.today;
+  state.meta = meta;
+  state.centers = centers;
+  state.instructors = inst.items;
+  state.levels = inst.levels;
+}
+
+const monthPicker = (value, id = 'month') => `<label class="nowrap">월 <input type="month" id="${id}" value="${esc(value)}"></label>`;
+const centerOptions = (selected, { all = true, onlyActive = true } = {}) =>
+  `${all ? '<option value="">전체 센터</option>' : ''}${(onlyActive ? activeCenters() : state.centers)
+    .map((c) => `<option value="${c.id}" ${String(c.id) === String(selected) ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}`;
+const instructorOptions = (selected, { empty = '전체 강사', list = activeInstructors() } = {}) =>
+  `${empty !== null ? `<option value="">${esc(empty)}</option>` : ''}${list
+    .map((i) => `<option value="${i.id}" ${String(i.id) === String(selected) ? 'selected' : ''}>${esc(i.name)} (${esc(i.level)})</option>`).join('')}`;
+
+const views = {};
+
+/* =========================================================
+ * 01 통합 운영 대시보드
+ * ========================================================= */
+views.dashboard = async (el) => {
+  const d = await API.get('/api/dashboard');
+  const stat = (label, value, sub = '', accent = false) =>
+    `<div class="stat ${accent ? 'accent' : ''}"><div class="label">${esc(label)}</div><div class="value">${value}</div>${sub ? `<div class="sub">${sub}</div>` : ''}</div>`;
+  const reconTable = (r) => `
+    <h3>${esc(fmtMonth(r.month))}${r.month === d.month ? ' <span class="muted small">(진행 중)</span>' : ''}</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>센터</th><th class="num">강사 보고</th><th class="num">센터 보고</th><th class="num">불일치</th><th>상태</th></tr></thead>
+      <tbody>${r.centers.map((c) => `
+        <tr>
+          <td><a href="#reconcile-${r.month}-c${c.center_id}">${esc(c.name)}</a></td>
+          <td class="num">${c.instructor_count}</td><td class="num">${c.center_count}</td>
+          <td class="num">${c.mismatched ? `<b>${c.mismatched}</b>` : 0}</td>
+          <td>${c.confirmation ? badge(`확정 ${c.confirmation.confirmed_count}회`, 'ok')
+            : c.center_count === 0 ? badge('센터 보고 전') : c.unresolved ? badge(`확인 필요 ${c.unresolved}건`, 'bad') : badge('확정 대기', 'warn')}</td>
+        </tr>`).join('')}</tbody>
+    </table></div>`;
+
+  el.innerHTML = `
+    <div class="page-head">
+      <div><h1>통합 운영 대시보드</h1><div class="desc">${esc(fmtDate(d.today, true))} 기준 · 강사, 센터, 수업, 대타, 정산 현황</div></div>
+    </div>
+    <section class="stats">
+      ${stat('활동 강사', `${d.stats.instructors}명`)}
+      ${stat('제휴센터', `${d.stats.centers}곳`)}
+      ${stat('이번 달 수업', `${d.stats.month_classes}회`, `지난 수업 ${d.stats.month_done}회 · 기록 ${d.stats.month_records}건`)}
+      ${stat('이번 달 대타', `${d.stats.month_substitutes}회`)}
+      ${stat(`${fmtMonth(d.prev)} 청구`, won(d.prev_settlement.billing), `확정 센터 ${d.prev_settlement.confirmed_centers}/${d.prev_settlement.total_centers}`, true)}
+      ${stat(`${fmtMonth(d.prev)} 지급 예정`, won(d.prev_settlement.payout), '미확정 센터는 제외', true)}
+    </section>
+    <div class="grid-2">
+      <section class="card">
+        <h2>오늘 처리할 일</h2>
+        <ul class="tasks">${d.tasks.map((t) => `
+          <li><a href="#${esc(t.link)}">${esc(t.label)}</a>${badge(`${t.count}건`, t.count ? 'warn' : 'ok')}</li>`).join('')}</ul>
+      </section>
+      <section class="card">
+        <h2>오늘 수업 <span class="muted small">${d.today_classes.length}회</span></h2>
+        ${d.today_classes.length ? `<div class="table-wrap"><table>
+          <thead><tr><th>시간</th><th>센터</th><th>강사</th><th>기록</th></tr></thead>
+          <tbody>${d.today_classes.map((s) => `
+            <tr><td class="nowrap">${esc(s.start_time)}~${esc(s.end_time)}</td><td>${esc(s.center_name)}</td>
+              <td>${s.instructor_name ? esc(s.instructor_name) : badge('미배정', 'bad')}${s.original_instructor_name ? ` ${badge('대타', 'info')}` : ''}</td>
+              <td>${s.record_id ? badge('기록 완료', 'ok') : badge('기록 전')}</td></tr>`).join('')}</tbody>
+        </table></div>` : '<p class="empty">오늘 예정된 수업이 없습니다.</p>'}
+      </section>
+    </div>
+    <section class="card" style="margin-top:16px">
+      <h2>센터별 실적 대조 현황</h2>
+      <div class="grid-2">${d.recon.map(reconTable).join('')}</div>
+    </section>`;
+};
+
+/* =========================================================
+ * 02 강사 및 제휴센터 관리
+ * ========================================================= */
+views.people = async (el) => {
+  const inst = state.instructors;
+  const centers = state.centers;
+  el.innerHTML = `
+    <div class="page-head">
+      <div><h1>강사 및 제휴센터 관리</h1><div class="desc">정산은 여기 등록된 강사 수업 단가와 센터 청구 단가를 사용합니다. 단가는 확정 시점 값으로 저장됩니다.</div></div>
+    </div>
+    <section class="card">
+      <div class="page-head" style="margin-bottom:10px"><h2 style="margin:0">강사 ${inst.length}명</h2><button class="primary" data-act="add-inst">+ 강사 등록</button></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>강사</th><th>레벨</th><th>담당 센터</th><th>수업 가능 시간</th><th>연락처</th><th class="num">수업 단가</th><th></th></tr></thead>
+        <tbody>${inst.map((i) => `
+          <tr class="${i.active ? '' : 'muted'}">
+            <td><b>${esc(i.name)}</b> ${i.active ? '' : badge('비활성')}</td>
+            <td>${esc(i.level)}</td>
+            <td>${i.center_ids.map((c) => esc(centerName(c))).join(', ') || '-'}</td>
+            <td>${esc(i.available_time) || '-'}</td>
+            <td class="nowrap">${esc(i.phone) || '-'}</td>
+            <td class="num">${won(i.rate)}</td>
+            <td class="nowrap"><button class="small" data-act="edit-inst" data-id="${i.id}">수정</button>
+              ${i.active ? `<button class="small danger" data-act="off-inst" data-id="${i.id}">비활성</button>` : `<button class="small" data-act="on-inst" data-id="${i.id}">활성</button>`}</td>
+          </tr>`).join('')}</tbody>
+      </table></div>
+    </section>
+    <section class="card">
+      <div class="page-head" style="margin-bottom:10px"><h2 style="margin:0">제휴센터 ${centers.length}곳</h2><button class="primary" data-act="add-center">+ 센터 등록</button></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>센터</th><th>담당자</th><th>연락처</th><th>사업자번호</th><th class="num">청구 단가</th><th></th></tr></thead>
+        <tbody>${centers.map((c) => `
+          <tr class="${c.active ? '' : 'muted'}">
+            <td><b>${esc(c.name)}</b> ${c.active ? '' : badge('비활성')}</td>
+            <td>${esc(c.manager) || '-'}</td><td class="nowrap">${esc(c.phone) || '-'}</td><td class="nowrap">${esc(c.biz_no) || '-'}</td>
+            <td class="num">${won(c.rate)}</td>
+            <td class="nowrap"><button class="small" data-act="edit-center" data-id="${c.id}">수정</button>
+              ${c.active ? `<button class="small danger" data-act="off-center" data-id="${c.id}">비활성</button>` : `<button class="small" data-act="on-center" data-id="${c.id}">활성</button>`}</td>
+          </tr>`).join('')}</tbody>
+      </table></div>
+    </section>`;
+
+  const instForm = (i = {}) => `
+    <div class="form-grid">
+      <div class="field"><label>강사명 <input name="name" required maxlength="30" value="${esc(i.name || '')}"></label></div>
+      <div class="field"><label>레벨 <select name="level">${state.levels.map((l) => `<option ${l === i.level ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label></div>
+      <div class="field"><label>연락처 <input name="phone" maxlength="20" value="${esc(i.phone || '')}" placeholder="010-0000-0000"></label></div>
+      <div class="field"><label>수업 단가(원/회) <input name="rate" type="number" min="0" step="1000" required value="${esc(i.rate ?? '')}"></label></div>
+      <div class="field full"><label>수업 가능 시간 <input name="available_time" maxlength="100" value="${esc(i.available_time || '')}" placeholder="예: 평일 오전, 토요일"></label></div>
+      <div class="field full"><label>담당 센터</label><div class="checks">${activeCenters().map((c) => `
+        <label><input type="checkbox" name="center_ids" data-multi="1" value="${c.id}" ${(i.center_ids || []).includes(c.id) ? 'checked' : ''}> ${esc(c.name)}</label>`).join('')}</div></div>
+    </div>
+    <div class="form-actions"><button type="button" data-close>취소</button><button type="submit" class="primary">저장</button></div>`;
+  const centerForm = (c = {}) => `
+    <div class="form-grid">
+      <div class="field"><label>센터명 <input name="name" required maxlength="50" value="${esc(c.name || '')}"></label></div>
+      <div class="field"><label>청구 단가(원/회) <input name="rate" type="number" min="0" step="1000" required value="${esc(c.rate ?? '')}"></label></div>
+      <div class="field"><label>담당자 <input name="manager" maxlength="30" value="${esc(c.manager || '')}"></label></div>
+      <div class="field"><label>연락처 <input name="phone" maxlength="20" value="${esc(c.phone || '')}"></label></div>
+      <div class="field full"><label>사업자번호 <input name="biz_no" maxlength="20" value="${esc(c.biz_no || '')}" placeholder="000-00-00000"></label></div>
+    </div>
+    <div class="form-actions"><button type="button" data-close>취소</button><button type="submit" class="primary">저장</button></div>`;
+
+  el.onclick = async (e) => {
+    const b = e.target.closest('[data-act]');
+    if (!b) return;
+    const id = Number(b.dataset.id);
+    const i = state.instructors.find((x) => x.id === id);
+    const c = state.centers.find((x) => x.id === id);
+    try {
+      switch (b.dataset.act) {
+        case 'add-inst': openModal('강사 등록', instForm(), async (v) => { await API.post('/api/instructors', v); toast('강사를 등록했습니다.'); router(); }); break;
+        case 'edit-inst': openModal(`${i.name} 강사 수정`, instForm(i), async (v) => { await API.put(`/api/instructors/${id}`, v); toast('저장했습니다.'); router(); }); break;
+        case 'off-inst': if (await confirmBox(`${i.name} 강사를 비활성으로 바꿀까요? 기존 기록은 유지됩니다.`)) { await API.del(`/api/instructors/${id}`); router(); } break;
+        case 'on-inst': await API.put(`/api/instructors/${id}`, { ...i, active: true }); router(); break;
+        case 'add-center': openModal('제휴센터 등록', centerForm(), async (v) => { await API.post('/api/centers', v); toast('센터를 등록했습니다.'); router(); }); break;
+        case 'edit-center': openModal(`${c.name} 수정`, centerForm(c), async (v) => { await API.put(`/api/centers/${id}`, v); toast('저장했습니다.'); router(); }); break;
+        case 'off-center': if (await confirmBox(`${c.name}을(를) 비활성으로 바꿀까요?`)) { await API.del(`/api/centers/${id}`); router(); } break;
+        case 'on-center': await API.put(`/api/centers/${id}`, { ...c, active: true }); router(); break;
+        default:
+      }
+    } catch (err) { toast(err.message, 'bad'); }
+  };
+};
+
+/* =========================================================
+ * 05 일정·강사 배정 (1 일정 배정, 3 대타 배정)
+ * ========================================================= */
+views.schedules = async (el, args) => {
+  const filter = args[0] === 'unassigned' ? 'unassigned' : '';
+  const f = state.scheduleFilter || (state.scheduleFilter = { month: state.today.slice(0, 7), center_id: '', instructor_id: '' });
+  const params = filter ? { filter } : { month: f.month, center_id: f.center_id, instructor_id: f.instructor_id };
+  const rows = await API.get('/api/schedules', params);
+
+  el.innerHTML = `
+    <div class="page-head">
+      <div><h1>일정·강사 배정</h1><div class="desc">강사 일정, 레벨, 담당 센터를 보고 겹치지 않게 배정합니다. 같은 강사의 시간이 겹치면 저장되지 않습니다.</div></div>
+      <div class="toolbar"><button data-act="add">+ 일정 추가</button><button class="primary" data-act="bulk">반복 일정 생성</button></div>
+    </div>
+    <div class="card">
+      <div class="toolbar">
+        ${filter ? `<span class="badge warn">미배정 예정 수업만 보는 중</span> <a href="#schedules">전체 보기</a>` : `
+        ${monthPicker(f.month)}
+        <select id="f-center" aria-label="센터">${centerOptions(f.center_id)}</select>
+        <select id="f-inst" aria-label="강사">${instructorOptions(f.instructor_id)}</select>
+        <span class="muted small">${rows.length}회</span>`}
+      </div>
+    </div>
+    <div class="card"><div class="table-wrap"><table>
+      <thead><tr><th>날짜</th><th>시간</th><th>센터</th><th>강사</th><th>수업 기록</th><th></th></tr></thead>
+      <tbody>${rows.length ? rows.map((s) => `
+        <tr class="${!s.instructor_id ? 'row-warn' : ''}">
+          <td class="nowrap">${esc(fmtDate(s.date))}${s.holiday_name ? ` ${badge(s.holiday_name, 'warn')}` : ''}${s.date === state.today ? ` ${badge('오늘', 'info')}` : ''}</td>
+          <td class="nowrap">${esc(s.start_time)}~${esc(s.end_time)}</td>
+          <td>${esc(s.center_name)}</td>
+          <td>${s.instructor_name ? esc(s.instructor_name) : badge('미배정', 'bad')}
+            ${s.original_instructor_name ? `<span class="sub">대타 · 원래 ${esc(s.original_instructor_name)}</span>` : ''}
+            ${s.pending_requests ? badge('신청 대기', 'warn') : ''}</td>
+          <td>${s.record_id ? badge('기록 완료', 'ok') : s.date <= state.today ? badge('기록 없음', 'bad') : '<span class="muted small">예정</span>'}</td>
+          <td class="nowrap">${s.record_id ? '' : `<button class="small" data-act="assign" data-id="${s.id}">배정 변경</button>
+            <button class="small danger" data-act="cancel" data-id="${s.id}">취소</button>`}</td>
+        </tr>`).join('') : '<tr><td colspan="6" class="empty">일정이 없습니다.</td></tr>'}</tbody>
+    </table></div></div>`;
+
+  if (!filter) {
+    el.querySelector('#month').onchange = (e) => { if (isMonth(e.target.value)) { f.month = e.target.value; router(); } };
+    el.querySelector('#f-center').onchange = (e) => { f.center_id = e.target.value; router(); };
+    el.querySelector('#f-inst').onchange = (e) => { f.instructor_id = e.target.value; router(); };
+  }
+
+  el.onclick = async (e) => {
+    const b = e.target.closest('[data-act]');
+    if (!b) return;
+    const id = Number(b.dataset.id);
+    try {
+      if (b.dataset.act === 'add') {
+        openModal('일정 추가', `
+          <div class="form-grid">
+            <div class="field"><label>센터 <select name="center_id" required>${centerOptions('', { all: false })}</select></label></div>
+            <div class="field"><label>날짜 <input type="date" name="date" required value="${esc(state.today)}"></label></div>
+            <div class="field"><label>시작 <input type="time" name="start_time" required value="19:00"></label></div>
+            <div class="field"><label>종료 <input type="time" name="end_time" required value="19:50"></label></div>
+            <div class="field full"><label>강사 <select name="instructor_id">${instructorOptions('', { empty: '미배정' })}</select></label></div>
+          </div>
+          <div class="form-actions"><button type="button" data-close>취소</button><button type="submit" class="primary">추가</button></div>`,
+        async (v) => { const r = await API.post('/api/schedules', v); toast('일정을 추가했습니다.'); showWarnings(r); router(); });
+      } else if (b.dataset.act === 'bulk') {
+        const [from, to] = [`${f.month}-01`, `${f.month}-${pad2(new Date(+f.month.slice(0, 4), +f.month.slice(5, 7), 0).getDate())}`];
+        openModal('반복 일정 생성', `
+          <div class="form-grid">
+            <div class="field"><label>센터 <select name="center_id" required>${centerOptions('', { all: false })}</select></label></div>
+            <div class="field"><label>강사 <select name="instructor_id">${instructorOptions('', { empty: '미배정' })}</select></label></div>
+            <div class="field"><label>시작일 <input type="date" name="from" required value="${from}"></label></div>
+            <div class="field"><label>종료일 <input type="date" name="to" required value="${to}"></label></div>
+            <div class="field"><label>시작 <input type="time" name="start_time" required value="19:00"></label></div>
+            <div class="field"><label>종료 <input type="time" name="end_time" required value="19:50"></label></div>
+            <div class="field full"><label>요일</label><div class="checks">${WD.map((w, i) => `
+              <label><input type="checkbox" name="weekdays" data-multi="1" value="${i}" ${i >= 1 && i <= 5 && i % 2 === 1 ? 'checked' : ''}> ${w}</label>`).join('')}</div></div>
+            <div class="field full"><div class="checks"><label><input type="checkbox" name="skip_holidays" checked> 공휴일 제외</label></div></div>
+          </div>
+          <p class="hint">같은 시간 일정이 있거나 강사 일정이 겹치는 날은 건너뜁니다. 최대 3개월.</p>
+          <div class="form-actions"><button type="button" data-close>취소</button><button type="submit" class="primary">생성</button></div>`,
+        async (v) => {
+          const r = await API.post('/api/schedules/bulk', v);
+          toast(`일정 ${r.created}회를 만들었습니다.${r.skipped.length ? ` ${r.skipped.length}회는 건너뜀.` : ''}`);
+          r.skipped.slice(0, 4).forEach((s) => toast(`${s.date}: ${s.reason}`, 'warn'));
+          showWarnings(r);
+          router();
+        });
+      } else if (b.dataset.act === 'assign') {
+        await openAssign(id);
+      } else if (b.dataset.act === 'cancel') {
+        if (await confirmBox('이 수업 일정을 취소할까요? 처리 대기 중인 휴무 신청도 함께 취소됩니다.')) {
+          await API.del(`/api/schedules/${id}`);
+          toast('일정을 취소했습니다.');
+          router();
+        }
+      }
+    } catch (err) { toast(err.message, 'bad'); }
+  };
+};
+
+/** 배정 가능한 강사 목록(일정 겹침·담당 센터 표시) */
+function candidateOptions(cands, selected, emptyLabel = '미배정') {
+  return `<option value="">${esc(emptyLabel)}</option>${cands.map((c) => `
+    <option value="${c.id}" ${c.conflict ? 'disabled' : ''} ${String(c.id) === String(selected) ? 'selected' : ''}>
+      ${esc(c.name)} (${esc(c.level)})${c.teaches_here ? ' · 담당' : ''}${c.assigned ? ' · 현재 배정' : ''}${c.conflict ? ` · 겹침: ${esc(c.conflict)}` : ''}
+    </option>`).join('')}`;
+}
+
+async function openAssign(scheduleId) {
+  const cands = await API.get(`/api/schedules/${scheduleId}/candidates`);
+  const current = cands.find((c) => c.assigned);
+  openModal('강사 배정 변경', `
+    <div class="field"><label>강사 <select name="instructor_id">${candidateOptions(cands, current ? current.id : '')}</select></label></div>
+    <p class="hint">시간이 겹치는 강사는 선택할 수 없습니다. "담당"은 그 센터를 담당하는 강사입니다.</p>
+    <div class="form-actions"><button type="button" data-close>취소</button><button type="submit" class="primary">배정</button></div>`,
+  async (v) => { const r = await API.put(`/api/schedules/${scheduleId}`, v); toast('배정을 저장했습니다.'); showWarnings(r); router(); });
+}
+
+/* =========================================================
+ * 04 휴무·대타 승인
+ * ========================================================= */
+views.leave = async (el) => {
+  const status = state.leaveStatus ?? 'pending';
+  const rows = await API.get('/api/leave-requests', { status });
+  const tab = (key, label) => `<button data-tab="${key}" class="${status === key ? 'active' : ''}">${label}</button>`;
+  el.innerHTML = `
+    <div class="page-head"><div><h1>휴무·대타 승인</h1><div class="desc">강사가 신청한 휴무와 대타를 승인하고, 대타 강사를 배정합니다. 진행 상황은 강사 화면에도 표시됩니다.</div></div></div>
+    <div class="card">
+      <div class="tabs">${tab('pending', '승인 대기')}${tab('approved', '승인')}${tab('rejected', '반려')}${tab('', '전체')}</div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>수업</th><th>센터</th><th>신청 강사</th><th>종류</th><th>사유</th><th>상태</th><th>대타 강사</th><th></th></tr></thead>
+        <tbody>${rows.length ? rows.map((r) => `
+          <tr>
+            <td class="nowrap">${esc(fmtDate(r.date))} ${esc(r.start_time)}</td>
+            <td>${esc(r.center_name)}</td>
+            <td>${esc(r.instructor_name)}</td>
+            <td>${esc(LEAVE_KIND[r.kind])}${r.proposed_substitute_name ? `<span class="sub">제안: ${esc(r.proposed_substitute_name)}</span>` : ''}</td>
+            <td>${esc(r.reason)}</td>
+            <td>${statusBadge(LEAVE_STATUS, r.status)}${r.admin_note ? `<span class="sub">${esc(r.admin_note)}</span>` : ''}</td>
+            <td>${r.status === 'approved' ? (r.substitute_name ? esc(r.substitute_name) : badge('미배정', 'bad')) : '-'}</td>
+            <td class="nowrap">${r.status === 'pending' ? `
+              <button class="small primary" data-act="approve" data-id="${r.id}" data-sid="${r.schedule_id}" data-proposed="${r.proposed_substitute_id || ''}">승인</button>
+              <button class="small danger" data-act="reject" data-id="${r.id}">반려</button>`
+              : r.status === 'approved' && !r.substitute_id && r.schedule_status === 'scheduled' && !r.current_instructor_id
+                ? `<button class="small" data-act="assign" data-sid="${r.schedule_id}">대타 배정</button>` : ''}</td>
+          </tr>`).join('') : '<tr><td colspan="8" class="empty">신청이 없습니다.</td></tr>'}</tbody>
+      </table></div>
+    </div>`;
+
+  el.onclick = async (e) => {
+    const t = e.target.closest('[data-tab]');
+    if (t) { state.leaveStatus = t.dataset.tab; router(); return; }
+    const b = e.target.closest('[data-act]');
+    if (!b) return;
+    try {
+      if (b.dataset.act === 'approve') {
+        const cands = await API.get(`/api/schedules/${b.dataset.sid}/candidates`);
+        openModal('휴무·대타 승인', `
+          <div class="field"><label>대타 강사 <select name="substitute_id">${candidateOptions(cands.filter((c) => !c.assigned), b.dataset.proposed, '나중에 배정(미배정으로 둠)')}</select></label></div>
+          <div class="field" style="margin-top:12px"><label>메모 <input name="note" maxlength="200"></label></div>
+          <div class="form-actions"><button type="button" data-close>취소</button><button type="submit" class="primary">승인</button></div>`,
+        async (v) => { const r = await API.post(`/api/leave-requests/${b.dataset.id}/approve`, v); toast('승인했습니다.'); showWarnings(r); router(); });
+      } else if (b.dataset.act === 'reject') {
+        openModal('신청 반려', `
+          <div class="field"><label>반려 사유 <input name="note" maxlength="200" placeholder="강사에게 표시됩니다"></label></div>
+          <div class="form-actions"><button type="button" data-close>취소</button><button type="submit" class="primary">반려</button></div>`,
+        async (v) => { await API.post(`/api/leave-requests/${b.dataset.id}/reject`, v); toast('반려했습니다.'); router(); });
+      } else if (b.dataset.act === 'assign') {
+        await openAssign(Number(b.dataset.sid));
+      }
+    } catch (err) { toast(err.message, 'bad'); }
+  };
+};
+
+/* =========================================================
+ * 03 수업 기록 (강사 보고)
+ * ========================================================= */
+views.records = async (el, args) => {
+  const f = state.recordFilter || (state.recordFilter = { month: state.today.slice(0, 7), center_id: '' });
+  const showMissing = args[0] === 'missing';
+  const [records, missing] = await Promise.all([
+    API.get('/api/class-records', { month: f.month, center_id: f.center_id }),
+    API.get('/api/schedules', { filter: 'missing_record', center_id: f.center_id }),
+  ]);
+  const sum = (k) => records.reduce((s, r) => s + r[k], 0);
+
+  el.innerHTML = `
+    <div class="page-head">
+      <div><h1>수업 기록</h1><div class="desc">강사가 수업 후 휴대폰으로 남긴 기록(강사 보고)입니다. 기록이 빠진 수업은 본사가 대신 입력할 수 있습니다.</div></div>
+      <div class="toolbar">${monthPicker(f.month)}<select id="f-center" aria-label="센터">${centerOptions(f.center_id)}</select></div>
+    </div>
+    <section class="card ${missing.length ? '' : 'hidden'}" id="missing">
+      <h2>기록이 없는 지난 수업 ${badge(`${missing.length}건`, 'bad')}</h2>
+      <div class="table-wrap"><table>
+        <thead><tr><th>날짜</th><th>시간</th><th>센터</th><th>배정 강사</th><th></th></tr></thead>
+        <tbody>${missing.map((s) => `
+          <tr><td class="nowrap">${esc(fmtDate(s.date))}</td><td>${esc(s.start_time)}~${esc(s.end_time)}</td><td>${esc(s.center_name)}</td>
+            <td>${s.instructor_name ? esc(s.instructor_name) : badge('미배정', 'bad')}</td>
+            <td><button class="small" data-act="add" data-id="${s.id}">대신 기록</button></td></tr>`).join('')}</tbody>
+      </table></div>
+    </section>
+    <section class="stats">
+      <div class="stat"><div class="label">기록된 수업</div><div class="value">${records.length}회</div></div>
+      <div class="stat"><div class="label">참여 인원 합계</div><div class="value">${sum('participants').toLocaleString()}명</div></div>
+      <div class="stat"><div class="label">체험자 → 등록</div><div class="value">${sum('trial_count')} → ${sum('trial_registered')}</div></div>
+      <div class="stat"><div class="label">신규 / 재등록</div><div class="value">${sum('new_members')} / ${sum('re_registrations')}</div></div>
+    </section>
+    <section class="card"><div class="table-wrap"><table>
+      <thead><tr><th>날짜</th><th>센터</th><th>진행 강사</th><th class="num">인원</th><th class="num">체험</th><th class="num">체험 등록</th><th class="num">신규</th><th class="num">재등록</th><th>특이사항</th><th></th></tr></thead>
+      <tbody>${records.length ? records.map((r) => `
+        <tr>
+          <td class="nowrap">${esc(fmtDate(r.date))} ${esc(r.start_time)}</td>
+          <td>${esc(r.center_name)}</td>
+          <td>${esc(r.actual_instructor_name)}${r.recorded_by ? '' : '<span class="sub">본사 입력</span>'}</td>
+          <td class="num">${r.participants}</td><td class="num">${r.trial_count}</td><td class="num">${r.trial_registered}</td>
+          <td class="num">${r.new_members}</td><td class="num">${r.re_registrations}</td>
+          <td>${esc([r.facility_note, r.note].filter(Boolean).join(' / ')) || '-'}</td>
+          <td>${r.confirmed ? badge('확정됨', 'ok') : `<button class="small" data-act="edit" data-id="${r.id}">수정</button>`}</td>
+        </tr>`).join('') : '<tr><td colspan="10" class="empty">기록이 없습니다.</td></tr>'}</tbody>
+    </table></div></section>`;
+
+  if (showMissing && missing.length) setTimeout(() => { const m = document.getElementById('missing'); if (m) m.scrollIntoView(); }, 0);
+  el.querySelector('#month').onchange = (e) => { if (isMonth(e.target.value)) { f.month = e.target.value; router(); } };
+  el.querySelector('#f-center').onchange = (e) => { f.center_id = e.target.value; router(); };
+  el.onclick = (e) => {
+    const b = e.target.closest('[data-act]');
+    if (!b) return;
+    const id = Number(b.dataset.id);
+    if (b.dataset.act === 'add') {
+      const s = missing.find((x) => x.id === id);
+      openModal('수업 기록 대신 입력', recordFormHtml(s, activeInstructors()), async (v) => {
+        await API.post('/api/class-records', { ...v, schedule_id: id });
+        toast('기록을 저장했습니다.');
+        router();
+      });
+    } else if (b.dataset.act === 'edit') {
+      const r = records.find((x) => x.id === id);
+      openModal('수업 기록 수정', recordFormHtml(r, state.instructors, r), async (v) => {
+        await API.put(`/api/class-records/${id}`, v);
+        toast('기록을 수정했습니다.');
+        router();
+      });
+    }
+  };
+};
+
+/* =========================================================
+ * 06 수업 실적 자동 대조 · 07 확정
+ * ========================================================= */
+views.reconcile = async (el, args) => {
+  if (isMonth(args[0])) state.reconMonth = args[0];
+  const month = state.reconMonth || shiftMonth(state.today.slice(0, 7), -1);
+  const centerId = args[1] ? Number(args[1]) : null;
+  const list = await API.get('/api/reconciliation', { month });
+
+  el.innerHTML = `
+    <div class="page-head">
+      <div><h1>수업 실적 대조·확정</h1><div class="desc">강사 보고와 센터 보고를 수업(날짜 + 시작 시간) 단위로 맞춥니다. 관리자는 차이가 난 수업만 확인하면 됩니다.</div></div>
+      <div class="toolbar">${monthPicker(month)}</div>
+    </div>
+    <div class="center-cards">${list.map((c) => {
+      const s = c.summary;
+      const st = c.confirmation ? badge(`확정 ${c.confirmation.confirmed_count}회`, 'ok')
+        : s.center_count === 0 ? badge('센터 보고 전') : s.unresolved ? badge(`확인 필요 ${s.unresolved}건`, 'bad') : badge('확정 가능', 'warn');
+      return `<a class="center-card ${c.center_id === centerId ? 'selected' : ''}" href="#reconcile-${month}-c${c.center_id}">
+        <div class="top"><b>${esc(c.name)}</b></div>
+        <div class="counts">${s.instructor_count} <small>/ ${s.center_count}</small></div>
+        <div class="muted small">강사 보고 / 센터 보고 (회)</div>
+        <div style="margin-top:8px">${st}</div></a>`;
+    }).join('')}</div>
+    <div id="detail">${centerId ? '<p class="muted">불러오는 중…</p>' : '<div class="card muted">센터를 선택하면 수업별 대조 결과와 센터 보고(정산 확인서) 입력 화면이 나옵니다.</div>'}</div>`;
+
+  el.querySelector('#month').onchange = (e) => { if (isMonth(e.target.value)) location.hash = `#reconcile-${e.target.value}${centerId ? `-c${centerId}` : ''}`; };
+  if (centerId) await renderReconDetail(el.querySelector('#detail'), centerId, month);
+};
+
+async function renderReconDetail(box, centerId, month) {
+  const d = await API.get(`/api/reconciliation/${centerId}`, { month });
+  const s = d.summary;
+  const conf = d.confirmation;
+  const onlyDiff = state.reconOnlyDiff !== false;
+  const rows = onlyDiff ? d.rows.filter((r) => r.status !== 'match') : d.rows;
+  const isCurrent = month >= state.today.slice(0, 7);
+  const instSel = (r) => `<select data-inst="${esc(r.key)}" aria-label="지급 대상 강사">${instructorOptions(
+    r.decision === 'accept' && r.pay_instructor_id ? r.pay_instructor_id : r.suggested_instructor_id, { empty: '지급 대상 강사', list: state.instructors })}</select>`;
+
+  box.innerHTML = `
+    <section class="card">
+      <div class="page-head" style="margin-bottom:8px">
+        <div><h2 style="margin:0">${esc(d.center.name)} · ${esc(fmtMonth(month))}</h2>
+          <div class="desc">강사 보고 ${s.instructor_count}회 · 센터 보고 ${s.center_count}회 · 일치 ${s.matched}회 · 불일치 ${s.mismatched}회 · 인정 수업 ${s.counted}회</div></div>
+        <div class="toolbar">${conf
+          ? `${badge(`확정 ${conf.confirmed_count}회 · ${conf.confirmed_at.slice(0, 16)}`, 'ok')} <button data-act="unconfirm">확정 취소</button>`
+          : `<button class="primary" data-act="confirm" ${s.unresolved || !s.slots || isCurrent ? 'disabled' : ''}>실적 확정 (${s.counted}회)</button>`}</div>
+      </div>
+      ${conf ? '<div class="notice">확정된 실적입니다. 정산은 확정 시점의 횟수와 단가로 계산됩니다. 수정하려면 확정을 취소하세요.</div>'
+        : isCurrent ? '<div class="notice warn">진행 중인 달입니다. 월말이 지난 뒤 확정할 수 있습니다.</div>'
+          : s.unresolved ? `<div class="notice warn">확인하지 않은 불일치 수업이 ${s.unresolved}건 있습니다. 확정 전까지 이 센터는 정산 합계에서 제외됩니다.</div>`
+            : s.slots ? '<div class="notice">불일치가 모두 정리되었습니다. 확정하면 정산에 반영됩니다.</div>' : ''}
+      <div class="toolbar" style="margin:6px 0 10px">
+        <label class="nowrap"><input type="checkbox" id="only-diff" ${onlyDiff ? 'checked' : ''}> 차이가 난 수업만 보기</label>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>수업</th><th>대조 결과</th><th>강사 보고</th><th>센터 보고</th><th>관리자 판단</th></tr></thead>
+        <tbody>${rows.length ? rows.map((r) => `
+          <tr class="${r.status !== 'match' && !r.decision ? 'row-warn' : ''}">
+            <td class="nowrap">${esc(fmtDate(r.date))} ${esc(r.start_time)}</td>
+            <td>${statusBadge(RECON_STATUS, r.status)}</td>
+            <td>${r.instructor_reports.map((x) => `${esc(x.instructor_name)} <span class="muted small">${x.participants}명</span>`).join('<br>') || '<span class="muted">없음</span>'}</td>
+            <td>${r.center_reports.map((x) => `${esc(x.instructor_name || '(강사명 없음)')}${conf ? '' : ` <button class="small" data-act="del-cr" data-id="${x.id}" aria-label="센터 보고 삭제">×</button>`}`).join('<br>') || '<span class="muted">없음</span>'}</td>
+            <td>${r.status === 'match' ? '<span class="muted small">확인 불필요</span>' : conf
+              ? (r.decision === 'accept' ? badge('인정', 'ok') : badge('제외'))
+              : `<div class="toolbar">
+                  ${r.decision ? (r.decision === 'accept' ? badge('인정', 'ok') : badge('제외')) : ''}
+                  ${instSel(r)}
+                  <button class="small primary" data-act="accept" data-key="${esc(r.key)}">수업 인정</button>
+                  <button class="small" data-act="reject" data-key="${esc(r.key)}">제외</button>
+                  ${r.decision ? `<button class="small" data-act="clear" data-key="${esc(r.key)}">되돌리기</button>` : ''}
+                </div>`}</td>
+          </tr>`).join('') : `<tr><td colspan="5" class="empty">${onlyDiff ? '차이가 난 수업이 없습니다.' : '대조할 수업이 없습니다.'}</td></tr>`}</tbody>
+      </table></div>
+    </section>
+    ${conf ? '' : `
+    <section class="card">
+      <h2>센터 보고(정산 확인서) 등록</h2>
+      <p class="muted small">1차 개발에서는 센터가 보낸 확인서를 본사가 등록합니다. 한 줄씩 직접 추가하거나, 엑셀에서 "날짜, 시작시간, 강사명" 세 열을 복사해 붙여 넣으세요.</p>
+      <form class="inline-form" id="cr-add" novalidate>
+        <div class="field"><label>날짜 <input type="date" name="date" min="${month}-01" max="${month}-31" required></label></div>
+        <div class="field"><label>시작 시간 <input type="time" name="start_time" required></label></div>
+        <div class="field"><label>강사명 <input name="instructor_name" maxlength="30"></label></div>
+        <button class="primary" type="submit">한 줄 추가</button>
+      </form>
+      <form id="cr-import" style="margin-top:14px" novalidate>
+        <textarea name="text" placeholder="${month}-03,07:00,김서연&#10;${month}-03,20:00,박지민"></textarea>
+        <div class="toolbar" style="margin-top:8px">
+          <label class="nowrap"><input type="checkbox" name="replace"> 이 달의 기존 센터 보고를 지우고 새로 등록</label>
+          <button type="submit">붙여 넣은 내용 등록</button>
+        </div>
+      </form>
+    </section>`}`;
+
+  const reload = () => renderReconDetail(box, centerId, month);
+  const refreshAll = () => router();
+  box.querySelector('#only-diff').onchange = (e) => { state.reconOnlyDiff = e.target.checked; reload(); };
+
+  const addForm = box.querySelector('#cr-add');
+  if (addForm) {
+    addForm.onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        await API.post('/api/center-reports', { ...formValues(addForm), center_id: centerId });
+        toast('센터 보고를 추가했습니다.');
+        refreshAll();
+      } catch (err) { toast(err.message, 'bad'); }
+    };
+    const imp = box.querySelector('#cr-import');
+    imp.onsubmit = async (e) => {
+      e.preventDefault();
+      const v = formValues(imp);
+      if (v.replace && !await confirmBox('이 달의 기존 센터 보고를 모두 지우고 새로 등록할까요?')) return;
+      try {
+        const r = await API.post('/api/center-reports/import', { ...v, center_id: centerId, month });
+        toast(`${r.imported}건을 등록했습니다.`);
+        refreshAll();
+      } catch (err) { toast(err.message, 'bad'); }
+    };
+  }
+
+  box.onclick = async (e) => {
+    const b = e.target.closest('[data-act]');
+    if (!b) return;
+    try {
+      const act = b.dataset.act;
+      if (act === 'accept' || act === 'reject' || act === 'clear') {
+        const key = b.dataset.key;
+        const sel = [...box.querySelectorAll('select[data-inst]')].find((x) => x.dataset.inst === key);
+        await API.post(`/api/reconciliation/${centerId}/decisions`, { month, key, decision: act, instructor_id: sel ? sel.value : '' });
+        refreshAll();
+      } else if (act === 'del-cr') {
+        await API.del(`/api/center-reports/${b.dataset.id}`);
+        refreshAll();
+      } else if (act === 'confirm') {
+        if (!await confirmBox(`${d.center.name} ${fmtMonth(month)} 실적을 ${s.counted}회로 확정할까요?`)) return;
+        await API.post('/api/confirmations', { center_id: centerId, month });
+        toast('실적을 확정했습니다. 정산에 반영됩니다.');
+        refreshAll();
+      } else if (act === 'unconfirm') {
+        if (!await confirmBox('확정을 취소할까요? 이 센터는 다시 정산 합계에서 제외됩니다.')) return;
+        await API.del(`/api/confirmations/${centerId}/${month}`);
+        toast('확정을 취소했습니다.');
+        refreshAll();
+      }
+    } catch (err) { toast(err.message, 'bad'); }
+  };
+}
+
+/* =========================================================
+ * 07 급여 정산 자동화 (+ 자동화 #11 최종 급여 정리 파일)
+ * ========================================================= */
+views.settlement = async (el, args) => {
+  if (isMonth(args[0])) state.settleMonth = args[0];
+  const month = state.settleMonth || shiftMonth(state.today.slice(0, 7), -1);
+  const s = await API.get('/api/settlement', { month });
+  const t = s.totals;
+  const pending = s.centers.filter((c) => c.status !== 'confirmed');
+  const payRows = s.instructors.filter((i) => i.count || i.adjustment);
+
+  el.innerHTML = `
+    <div class="page-head">
+      <div><h1>급여 정산</h1><div class="desc">확정 수업 횟수 × 등록 단가로 센터별 청구 금액과 강사 지급 예정 금액을 계산합니다. 미확정 센터는 합계에서 제외됩니다.</div></div>
+      <div class="toolbar">${monthPicker(month)}<button class="primary" type="button" id="export">최종 급여 정리 파일(CSV) 내려받기</button></div>
+    </div>
+    ${pending.length ? `<div class="notice warn">미확정 센터 ${pending.length}곳(${pending.map((c) => esc(c.name)).join(', ')})은 합계에서 빠져 있습니다. <a href="#reconcile-${month}">실적 대조·확정으로 이동</a></div>` : ''}
+    <section class="stats">
+      <div class="stat"><div class="label">확정 센터</div><div class="value">${t.confirmed_centers}/${t.total_centers}</div></div>
+      <div class="stat"><div class="label">확정 수업</div><div class="value">${t.confirmed_classes}회</div></div>
+      <div class="stat accent"><div class="label">센터 청구 합계</div><div class="value">${won(t.billing)}</div></div>
+      <div class="stat accent"><div class="label">강사 지급 예정 합계</div><div class="value">${won(t.payout)}</div></div>
+      <div class="stat"><div class="label">차액</div><div class="value">${won(t.margin)}</div></div>
+    </section>
+    <section class="card">
+      <h2>센터별 청구 금액</h2>
+      <div class="table-wrap"><table>
+        <thead><tr><th>센터</th><th>상태</th><th class="num">확정 수업</th><th class="num">청구 단가</th><th class="num">기본 금액</th><th class="num">조정</th><th class="num">청구 금액</th></tr></thead>
+        <tbody>${s.centers.map((c) => c.status === 'confirmed' ? `
+          <tr><td>${esc(c.name)}</td><td>${badge('확정', 'ok')}</td><td class="num">${c.count}회</td><td class="num">${won(c.rate)}</td>
+            <td class="num">${won(c.base)}</td><td class="num">${c.adjustment ? won(c.adjustment) : '-'}</td><td class="num"><b>${won(c.total)}</b></td></tr>` : `
+          <tr class="row-warn"><td><a href="#reconcile-${month}-c${c.center_id}">${esc(c.name)}</a></td>
+            <td>${badge(c.unresolved ? `불일치 ${c.unresolved}건` : '미확정', c.unresolved ? 'bad' : 'warn')}</td>
+            <td class="num muted">${c.instructor_count}/${c.center_count}</td><td class="num">${won(c.rate)}</td>
+            <td class="num muted" colspan="3">합계 제외</td></tr>`).join('')}</tbody>
+        <tfoot><tr><td colspan="2">합계(확정 센터)</td><td class="num">${t.confirmed_classes}회</td><td></td><td></td><td></td><td class="num">${won(t.billing)}</td></tr></tfoot>
+      </table></div>
+    </section>
+    <section class="card">
+      <h2>강사별 지급 예정 금액</h2>
+      <div class="table-wrap"><table>
+        <thead><tr><th>강사</th><th>레벨</th><th class="num">확정 수업</th><th>센터별</th><th class="num">기본 금액</th><th class="num">조정</th><th class="num">지급 예정</th></tr></thead>
+        <tbody>${payRows.length ? payRows.map((i) => `
+          <tr><td>${esc(i.name)}</td><td>${esc(i.level)}</td><td class="num">${i.count}회</td>
+            <td class="small">${i.by_center.map((b) => `${esc(b.center_name)} ${b.count}회`).join(' · ') || '-'}</td>
+            <td class="num">${won(i.base)}</td><td class="num">${i.adjustment ? won(i.adjustment) : '-'}</td><td class="num"><b>${won(i.total)}</b></td></tr>`).join('')
+          : '<tr><td colspan="7" class="empty">확정된 실적이 없습니다.</td></tr>'}</tbody>
+        <tfoot><tr><td colspan="6">합계</td><td class="num">${won(t.payout)}</td></tr></tfoot>
+      </table></div>
+    </section>
+    <section class="card">
+      <h2>별도 조정 금액</h2>
+      <form class="inline-form" id="adj" novalidate>
+        <div class="field"><label>대상 <select name="target">
+          <optgroup label="센터(청구)">${state.centers.map((c) => `<option value="center:${c.id}">${esc(c.name)}</option>`).join('')}</optgroup>
+          <optgroup label="강사(지급)">${state.instructors.map((i) => `<option value="instructor:${i.id}">${esc(i.name)}</option>`).join('')}</optgroup>
+        </select></label></div>
+        <div class="field"><label>금액(원, 차감은 -) <input name="amount" type="number" step="1000" required></label></div>
+        <div class="field"><label>사유 <input name="reason" maxlength="200" required></label></div>
+        <button class="primary" type="submit">추가</button>
+      </form>
+      <div class="table-wrap" style="margin-top:12px"><table>
+        <thead><tr><th>대상</th><th class="num">금액</th><th>사유</th><th></th></tr></thead>
+        <tbody>${s.adjustments.length ? s.adjustments.map((a) => `
+          <tr><td>${a.target_type === 'center' ? '센터' : '강사'} · ${esc(a.target_name)}</td><td class="num">${won(a.amount)}</td><td>${esc(a.reason)}</td>
+            <td><button class="small danger" data-act="del-adj" data-id="${a.id}">삭제</button></td></tr>`).join('')
+          : '<tr><td colspan="4" class="empty">조정 내역이 없습니다.</td></tr>'}</tbody>
+      </table></div>
+    </section>`;
+
+  el.querySelector('#month').onchange = (e) => { if (isMonth(e.target.value)) location.hash = `#settlement-${e.target.value}`; };
+  el.querySelector('#export').onclick = async (e) => {
+    const url = `/api/settlement/export?month=${encodeURIComponent(month)}`;
+    if (!window.OPS_LOCAL) { location.href = url; return; }
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    try {
+      const r = await API.get(url);
+      await saveTextFile(r.filename, r.body);
+    } catch (err) { toast(err.message, 'bad'); } finally { btn.disabled = false; }
+  };
+  const adj = el.querySelector('#adj');
+  adj.onsubmit = async (e) => {
+    e.preventDefault();
+    const v = formValues(adj);
+    const [type, id] = v.target.split(':');
+    try {
+      await API.post('/api/adjustments', { month, target_type: type, target_id: id, amount: v.amount, reason: v.reason });
+      toast('조정 금액을 추가했습니다.');
+      router();
+    } catch (err) { toast(err.message, 'bad'); }
+  };
+  el.onclick = async (e) => {
+    const b = e.target.closest('[data-act=del-adj]');
+    if (!b) return;
+    if (!await confirmBox('이 조정 내역을 삭제할까요?')) return;
+    try { await API.del(`/api/adjustments/${b.dataset.id}`); router(); } catch (err) { toast(err.message, 'bad'); }
+  };
+};
+
+/* =========================================================
+ * 공휴일 (공공데이터포털 특일정보 API)
+ * ========================================================= */
+views.holidays = async (el) => {
+  const year = state.holidayYear || state.today.slice(0, 4);
+  const rows = await API.get('/api/holidays', { year });
+  el.innerHTML = `
+    <div class="page-head">
+      <div><h1>공휴일</h1><div class="desc">일정 배정 화면에서 공휴일을 표시하고, 반복 일정 생성 때 공휴일을 건너뜁니다.</div></div>
+      <div class="toolbar"><label class="nowrap">연도 <input type="number" id="year" min="2000" max="2100" value="${esc(year)}" style="width:100px"></label>
+        ${state.meta.edition === 'web' ? '' : '<button class="primary" id="sync">공휴일 API 동기화</button>'}</div>
+    </div>
+    ${state.meta.edition === 'web'
+    ? `<div class="notice">2026~2027년 공휴일(설·추석·부처님오신날·대체공휴일 포함)이 기본으로 들어 있습니다.
+      공공데이터포털 특일정보 API 자동 동기화는 서버판에서 쓸 수 있고, 체험판에서는 아래에서 직접 추가할 수 있습니다.</div>`
+    : state.meta.holiday_api_configured ? '' : `<div class="notice warn">공휴일 API 인증키가 설정되지 않았습니다. 2026~2027년 공휴일과 날짜가 고정된 공휴일이 기본으로 들어 있습니다.
+      다른 해의 설·추석·대체공휴일은 공공데이터포털에서 "특일 정보" 인증키를 받아 <code>DATA_GO_KR_KEY</code> 환경 변수로 서버를 실행한 뒤 동기화하거나, 아래에서 직접 추가하세요.</div>`}
+    <section class="card">
+      <form class="inline-form" id="add" novalidate>
+        <div class="field"><label>날짜 <input type="date" name="date" required></label></div>
+        <div class="field"><label>이름 <input name="name" maxlength="30" required placeholder="예: 설날"></label></div>
+        <button class="primary" type="submit">추가</button>
+      </form>
+    </section>
+    <section class="card"><div class="table-wrap"><table>
+      <thead><tr><th>날짜</th><th>이름</th><th></th></tr></thead>
+      <tbody>${rows.length ? rows.map((h) => `<tr><td>${esc(fmtDate(h.date, true))}</td><td>${esc(h.name)}</td>
+        <td><button class="small danger" data-del="${esc(h.date)}">삭제</button></td></tr>`).join('') : '<tr><td colspan="3" class="empty">등록된 공휴일이 없습니다.</td></tr>'}</tbody>
+    </table></div></section>`;
+
+  el.querySelector('#year').onchange = (e) => { if (/^\d{4}$/.test(e.target.value)) { state.holidayYear = e.target.value; router(); } };
+  const syncBtn = el.querySelector('#sync');
+  if (syncBtn) syncBtn.onclick = async (e) => {
+    e.target.disabled = true;
+    try { const r = await API.post('/api/holidays/sync', { year }); toast(`${r.year}년 공휴일 ${r.count}건을 받았습니다.`); router(); } catch (err) { toast(err.message, 'bad'); e.target.disabled = false; }
+  };
+  const add = el.querySelector('#add');
+  add.onsubmit = async (e) => {
+    e.preventDefault();
+    try { await API.post('/api/holidays', formValues(add)); toast('공휴일을 추가했습니다.'); router(); } catch (err) { toast(err.message, 'bad'); }
+  };
+  el.onclick = async (e) => {
+    const b = e.target.closest('[data-del]');
+    if (!b) return;
+    try { await API.del(`/api/holidays/${b.dataset.del}`); router(); } catch (err) { toast(err.message, 'bad'); }
+  };
+};
+
+/* ---------- 라우터 ---------- */
+/** 주소 형식: #view, #view-2026-11, #view-2026-11-c2(센터), #view-인자 */
+function parseHash() {
+  const m = location.hash.replace(/^#/, '').match(/^([a-z]+)(?:-(.*))?$/) || [];
+  const rest = m[2] || '';
+  const mc = rest.match(/^(\d{4}-\d{2})(?:-c(\d+))?$/);
+  return { name: m[1] || '', args: mc ? [mc[1], mc[2]].filter(Boolean) : rest ? [rest] : [] };
+}
+
+async function router() {
+  const { name, args } = parseHash();
+  const view = views[name] ? name : 'dashboard';
+  document.querySelectorAll('.side nav a').forEach((a) => a.classList.toggle('active', a.dataset.view === view));
+  main.onclick = null;
+  try {
+    await loadRefs();
+    const scrollY = window.scrollY;
+    const fresh = document.createElement('div');
+    await views[view](fresh, args.map(decodeURIComponent));
+    main.replaceChildren(...fresh.childNodes);
+    main.onclick = fresh.onclick;
+    // 같은 화면을 새로 그릴 때는 스크롤 위치를 유지합니다.
+    if (router.last === location.hash) window.scrollTo(0, scrollY); else window.scrollTo(0, 0);
+    router.last = location.hash;
+  } catch (err) {
+    main.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+  }
+}
+
+window.OPS_ADMIN = { router };
+// 웹 체험판(한 페이지 앱)에서는 OPS_SHELL이 화면 전환을 맡습니다.
+if (!window.OPS_SHELL) {
+  window.addEventListener('hashchange', router);
+  router();
+}
+
+})();
+</script>
+<script>
+(function () {
+'use strict';
+
+/* 소속 강사 모바일 화면. 1차 개발에는 로그인이 없어 강사를 직접 선택합니다(Phase 02에서 로그인으로 대체). */
+
+const mMain = document.getElementById('m-main');
+const who = document.getElementById('who');
+const st = { tab: 'schedule', instructorId: null, instructors: [], home: null, month: null };
+
+async function boot() {
+  const [meta, inst] = await Promise.all([API.get('/api/meta'), API.get('/api/instructors')]);
+  st.today = meta.today;
+  st.month = meta.month;
+  st.instructors = inst.items.filter((i) => i.active);
+  const saved = Number(localStorage.getItem('ops.instructor'));
+  st.instructorId = st.instructors.some((i) => i.id === saved) ? saved : (st.instructors[0] || {}).id;
+  who.innerHTML = st.instructors.map((i) => `<option value="${i.id}" ${i.id === st.instructorId ? 'selected' : ''}>${esc(i.name)}</option>`).join('');
+  who.onchange = () => { st.instructorId = Number(who.value); localStorage.setItem('ops.instructor', who.value); load(); };
+  document.querySelectorAll('.m-tabs button').forEach((b) => {
+    b.onclick = () => { st.tab = b.dataset.tab; render(); window.scrollTo(0, 0); };
+  });
+  await load();
+}
+
+async function load() {
+  if (!st.instructorId) { mMain.innerHTML = '<p class="empty">등록된 강사가 없습니다.</p>'; return; }
+  try {
+    st.home = await API.get(`/api/instructors/${st.instructorId}/home`, { month: st.month });
+    render();
+  } catch (err) {
+    mMain.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+  }
+}
+
+function render() {
+  const h = st.home;
+  document.getElementById('who-sub').textContent = `${h.instructor.name} · ${h.instructor.level} · ${fmtDate(h.today, true)}`;
+  document.querySelectorAll('.m-tabs button').forEach((b) => b.classList.toggle('active', b.dataset.tab === st.tab));
+  const rc = document.getElementById('record-count');
+  rc.textContent = h.to_record.length;
+  rc.classList.toggle('hidden', !h.to_record.length);
+  ({ schedule: renderSchedule, record: renderRecord, request: renderRequest, earn: renderEarn })[st.tab]();
+}
+
+const classCard = (s, extra = '') => `
+  <div class="m-card">
+    <div class="top">
+      <div><div class="when">${esc(fmtDate(s.date))} ${esc(s.start_time)}~${esc(s.end_time)}</div><div class="where">${esc(s.center_name)}</div></div>
+      <div>${s.date === st.home.today ? badge('오늘', 'info') : ''}${s.original_instructor_id && s.original_instructor_id !== st.instructorId ? ` ${badge('대타 수업', 'info')}` : ''}${s.holiday_name ? ` ${badge(s.holiday_name, 'warn')}` : ''}</div>
+    </div>
+    ${extra}
+  </div>`;
+
+/* ---------- 내 일정 ---------- */
+function renderSchedule() {
+  const h = st.home;
+  const pendingIds = new Set(h.requests.filter((r) => r.status === 'pending').map((r) => r.schedule_id));
+  mMain.innerHTML = `
+    ${h.to_record.length ? `<div class="notice warn">기록하지 않은 수업이 ${h.to_record.length}건 있습니다. <a href="#" data-go="record">기록하러 가기</a></div>` : ''}
+    <div class="m-section-title">앞으로 30일 수업 ${h.upcoming.length}회</div>
+    ${h.upcoming.length ? h.upcoming.map((s) => classCard(s, `
+      <div class="actions">${pendingIds.has(s.id) ? badge('휴무·대타 승인 대기', 'warn')
+        : s.date > h.today ? `<button class="small" data-act="leave" data-id="${s.id}">휴무·대타 신청</button>` : ''}</div>`)).join('')
+      : '<p class="empty">배정된 수업이 없습니다.</p>'}`;
+  bindCommon();
+  mMain.onclick = (e) => {
+    const b = e.target.closest('[data-act=leave]');
+    if (b) openLeave(Number(b.dataset.id));
+  };
+}
+
+/* ---------- 수업 기록 ---------- */
+function renderRecord() {
+  const h = st.home;
+  mMain.innerHTML = `
+    <div class="m-section-title">기록할 수업 ${h.to_record.length}건</div>
+    ${h.to_record.length ? h.to_record.map((s) => classCard(s, `<div class="actions"><button class="primary" data-act="new" data-id="${s.id}">수업 기록하기</button></div>`)).join('')
+      : '<p class="empty">기록할 수업이 없습니다. 수고하셨습니다!</p>'}
+    <div class="m-section-title">${esc(fmtMonth(h.month))} 내 기록 ${h.records.length}건</div>
+    ${h.records.map((r) => classCard(r, `
+      <p class="small" style="margin-top:8px">참여 ${r.participants}명 · 체험 ${r.trial_count}명(등록 ${r.trial_registered}) · 신규 ${r.new_members} · 재등록 ${r.re_registrations}
+        ${r.facility_note ? `<br>시설: ${esc(r.facility_note)}` : ''}</p>
+      <div class="actions">${r.confirmed ? badge('본사 확정 완료', 'ok') : `<button class="small" data-act="edit" data-id="${r.id}">수정</button>`}</div>`)).join('')}`;
+
+  mMain.onclick = (e) => {
+    const b = e.target.closest('[data-act]');
+    if (!b) return;
+    const id = Number(b.dataset.id);
+    if (b.dataset.act === 'new') {
+      const s = h.to_record.find((x) => x.id === id);
+      openModal('수업 기록', recordFormHtml(s, st.instructors), async (v) => {
+        await API.post('/api/class-records', { ...v, schedule_id: id, recorded_by: st.instructorId });
+        toast('수업 기록을 저장했습니다.');
+        await load();
+      });
+    } else if (b.dataset.act === 'edit') {
+      const r = h.records.find((x) => x.id === id);
+      openModal('수업 기록 수정', recordFormHtml(r, st.instructors, r), async (v) => {
+        await API.put(`/api/class-records/${id}`, { ...v, recorded_by: st.instructorId });
+        toast('수정했습니다.');
+        await load();
+      });
+    }
+  };
+}
+
+/* ---------- 휴무·대타 신청 ---------- */
+function openLeave(scheduleId) {
+  const s = st.home.upcoming.find((x) => x.id === scheduleId);
+  const others = st.instructors.filter((i) => i.id !== st.instructorId);
+  const { form } = openModal('휴무·대타 신청', `
+    <p class="muted small">${esc(fmtDate(s.date, true))} ${esc(s.start_time)}~${esc(s.end_time)} · ${esc(s.center_name)}</p>
+    <div class="m-form">
+      <div class="field"><label>신청 종류</label>
+        <div class="checks">
+          <label><input type="radio" name="kind" value="leave" checked> 휴무 (본사가 대타 배정)</label>
+          <label><input type="radio" name="kind" value="substitute"> 대타 강사와 협의 완료</label>
+        </div></div>
+      <div class="field hidden" id="sub-field"><label>대타 강사
+        <select name="proposed_substitute_id"><option value="">선택하세요</option>
+          ${others.map((i) => `<option value="${i.id}">${esc(i.name)} (${esc(i.level)})</option>`).join('')}</select></label></div>
+      <div class="field"><label>사유 <input name="reason" maxlength="200" required placeholder="예: 가족 행사"></label></div>
+    </div>
+    <p class="hint">본사 관리자가 승인하면 진행 상황이 "휴무·대타" 탭에 표시됩니다.</p>
+    <div class="form-actions"><button type="button" data-close>취소</button><button type="submit" class="primary">신청</button></div>`,
+  async (v) => {
+    await API.post('/api/leave-requests', { ...v, schedule_id: scheduleId, instructor_id: st.instructorId });
+    toast('신청했습니다. 본사 승인을 기다려 주세요.');
+    await load();
+  });
+  form.querySelectorAll('input[name=kind]').forEach((r) => {
+    r.onchange = () => form.querySelector('#sub-field').classList.toggle('hidden', form.querySelector('input[name=kind]:checked').value !== 'substitute');
+  });
+}
+
+function renderRequest() {
+  const h = st.home;
+  mMain.innerHTML = `
+    <div class="notice">휴무·대타는 "내 일정" 탭의 수업에서 신청합니다.</div>
+    <div class="m-section-title">내 신청 ${h.requests.length}건</div>
+    ${h.requests.length ? h.requests.map((r) => `
+      <div class="m-card">
+        <div class="top">
+          <div><div class="when">${esc(fmtDate(r.date))} ${esc(r.start_time)}</div><div class="where">${esc(r.center_name)} · ${esc(LEAVE_KIND[r.kind])}</div></div>
+          ${statusBadge(LEAVE_STATUS, r.status)}
+        </div>
+        <p class="small" style="margin-top:8px">사유: ${esc(r.reason)}
+          ${r.proposed_substitute_name ? `<br>제안한 대타: ${esc(r.proposed_substitute_name)}` : ''}
+          ${r.status === 'approved' ? `<br>배정된 대타: ${r.substitute_name ? esc(r.substitute_name) : '본사에서 배정 중'}` : ''}
+          ${r.admin_note ? `<br>본사 메모: ${esc(r.admin_note)}` : ''}</p>
+        ${r.status === 'pending' ? `<div class="actions"><button class="small danger" data-cancel="${r.id}">신청 취소</button></div>` : ''}
+      </div>`).join('') : '<p class="empty">신청 내역이 없습니다.</p>'}`;
+  mMain.onclick = async (e) => {
+    const b = e.target.closest('[data-cancel]');
+    if (!b || !await confirmBox('이 신청을 취소할까요?')) return;
+    try { await API.post(`/api/leave-requests/${b.dataset.cancel}/cancel`, { instructor_id: st.instructorId }); toast('신청을 취소했습니다.'); await load(); } catch (err) { toast(err.message, 'bad'); }
+  };
+}
+
+/* ---------- 실적·지급 예정 금액 ---------- */
+function renderEarn() {
+  const h = st.home;
+  const e = h.earnings;
+  mMain.innerHTML = `
+    <div class="m-card">
+      <div class="top"><b>${esc(fmtMonth(h.month))}</b>
+        <div class="toolbar"><button class="small" data-m="-1" aria-label="이전 달">‹</button><button class="small" data-m="1" aria-label="다음 달">›</button></div></div>
+      <div class="muted small" style="margin-top:10px">지급 예정 금액 (본사 확정분)</div>
+      <div class="m-big">${won(e.total)}</div>
+      <p class="small muted">확정 수업 ${e.confirmed_count}회${e.adjustment ? ` · 조정 ${won(e.adjustment)}` : ''}</p>
+    </div>
+    ${e.by_center.length ? `<div class="m-card"><table>
+      <thead><tr><th>센터</th><th class="num">확정 수업</th><th class="num">금액</th></tr></thead>
+      <tbody>${e.by_center.map((c) => `<tr><td>${esc(c.center_name)}</td><td class="num">${c.cnt}회</td><td class="num">${won(c.amount)}</td></tr>`).join('')}</tbody>
+    </table></div>` : ''}
+    <div class="m-card">
+      <div class="small muted">이번 달 내가 기록한 수업</div>
+      <div class="m-big" style="font-size:22px">${e.recorded}회</div>
+      ${e.pending_count ? `<p class="small">본사 확정 대기 ${e.pending_count}회 (참고 금액 ${won(e.pending_estimate)})</p>
+        <p class="hint">강사 보고와 센터 보고를 대조해 본사가 확정한 수업만 지급 예정 금액에 들어갑니다.</p>` : ''}
+    </div>`;
+  mMain.onclick = (ev) => {
+    const b = ev.target.closest('[data-m]');
+    if (!b) return;
+    st.month = shiftMonth(st.month, Number(b.dataset.m));
+    load();
+  };
+}
+
+function bindCommon() {
+  mMain.querySelectorAll('[data-go]').forEach((a) => {
+    a.onclick = (e) => { e.preventDefault(); st.tab = a.dataset.go; render(); };
+  });
+}
+
+function startMobile() {
+  return boot().catch((err) => { mMain.innerHTML = `<div class="error-box">${esc(err.message)}</div>`; });
+}
+
+window.OPS_MOBILE = { start: startMobile, reload: () => load() };
+if (!window.OPS_SHELL) startMobile();
+
+})();
+</script>
+<script>
+{
+  const body = document.body;
+  const boot = document.getElementById('boot');
+  let mobileStarted = false;
+
+  function route() {
+    // 화면을 옮기면 열려 있던 입력·확인 창을 닫습니다.
+    document.querySelectorAll('dialog[open]').forEach((d) => d.dispatchEvent(new Event('cancel', { cancelable: true })));
+    document.querySelectorAll('dialog').forEach((d) => { if (d.open) d.close(); d.remove(); });
+    const h = location.hash.replace(/^#/, '');
+    if (!h || h === 'home') {
+      body.dataset.mode = 'home';
+      document.title = 'M-SPINNING OPS';
+      window.scrollTo(0, 0);
+    } else if (h === 'm') {
+      body.dataset.mode = 'm';
+      document.title = 'M-SPINNING OPS · 강사';
+      window.scrollTo(0, 0);
+      if (!mobileStarted) { mobileStarted = true; window.OPS_MOBILE.start(); } else window.OPS_MOBILE.reload();
+    } else {
+      body.dataset.mode = 'admin';
+      document.title = 'M-SPINNING OPS · 본사 관리자';
+      window.OPS_ADMIN.router();
+    }
+  }
+
+  // 시연 카드: 지난달 B 센터 대조 화면과 지난달 정산으로 바로 갑니다.
+  async function prepareTour() {
+    const meta = await API.get('/api/meta');
+    const [y, m] = meta.month.split('-').map(Number);
+    const d = new Date(y, m - 2, 1);
+    const prev = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    const centers = await API.get('/api/centers');
+    const b = centers.find((c) => /B/.test(c.name)) || centers[0];
+    const recon = document.querySelector('[data-tour=recon]');
+    if (recon) recon.href = `#reconcile-${prev}${b ? `-c${b.id}` : ''}`;
+    const settle = document.querySelector('[data-tour=settle]');
+    if (settle) settle.href = `#settlement-${prev}`;
+  }
+
+  document.addEventListener('click', async (e) => {
+    const r = e.target.closest('[data-reset]');
+    if (!r) return;
+    if (!await confirmBox('체험 중 바꾼 내용을 모두 지우고 처음 가상 데이터로 되돌릴까요?', '처음 상태로')) return;
+    r.disabled = true;
+    try {
+      await window.OPS_LOCAL.reset();
+      localStorage.removeItem('ops.instructor');
+      toast('처음 상태로 되돌렸습니다.');
+      await prepareTour();
+      route();
+    } catch (err) { toast(err.message, 'bad'); } finally { r.disabled = false; }
+  });
+
+  window.addEventListener('hashchange', route);
+  window.OPS_LOCAL.ready.then(async () => {
+    boot.classList.add('gone');
+    route();
+    await prepareTour().catch(() => {});
+    if (!window.OPS_LOCAL.isPersistent()) {
+      document.getElementById('persist-note').textContent = '· 이 브라우저는 저장소를 막아 새로고침하면 처음 상태로 돌아갑니다.';
+    }
+  }, (err) => {
+    document.getElementById('boot-msg').outerHTML = '<span class="err"></span>';
+    boot.querySelector('.err').textContent = err.message;
+  });
+}
+</script>
+</body>
+</html>

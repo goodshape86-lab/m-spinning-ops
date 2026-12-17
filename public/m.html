@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#141b2d">
+  <title>M-SPINNING OPS · 강사</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="m-body">
+    <header class="m-head">
+      <div class="row">
+        <div class="title">M-SPINNING <span class="demo-badge">DEMO</span></div>
+        <select id="who" aria-label="강사 선택"></select>
+      </div>
+      <div class="small" id="who-sub" style="color:#8f9bb3;margin-top:4px"></div>
+    </header>
+    <main class="m-main" id="m-main"></main>
+    <nav class="m-tabs" aria-label="강사 메뉴">
+      <button data-tab="schedule" class="active">내 일정</button>
+      <button data-tab="record">수업 기록 <span class="count hidden" id="record-count"></span></button>
+      <button data-tab="request">휴무·대타</button>
+      <button data-tab="earn">실적·급여</button>
+    </nav>
+  </div>
+  <script src="/js/common.js"></script>
+  <script src="/js/m.js"></script>
+</body>
+</html>

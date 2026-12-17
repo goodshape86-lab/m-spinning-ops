@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M-SPINNING OPS</title>
+<meta name="claude:search" content="M스피닝 본사·소속 강사·제휴센터의 수업 일정, 휴무·대타, 수업 기록, 실적 대조, 급여 정산을 한곳에서 처리하는 운영·정산 관리 웹앱 체험판입니다. 본사 관리자 화면에서 일정 배정, 대타 승인, 센터 보고 대조와 확정, 정산 합계와 CSV 파일을 다루고, 강사 모바일 화면에서 수업 기록과 휴무 신청을 합니다. 남색 사이드바와 파란 강조색의 업무용 대시보드 형태이며, 모든 데이터는 가상입니다.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+/*__CSS__*/
+/* ---------- 웹 체험판 셸 ---------- */
+:root { color-scheme: light; }
+html, body { background: var(--bg); }
+[data-screen] { display: none; }
+body[data-mode="home"] #v-home, body[data-mode="admin"] #v-admin, body[data-mode="m"] #v-m { display: block; }
+body[data-mode="admin"] #v-admin { display: grid; }
+#boot { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: #141b2d; color: #cfd6e4; font-size: 15px; }
+#boot b { display: block; color: #fff; font-size: 20px; margin-bottom: 6px; }
+#boot.gone { display: none; }
+#boot .err { color: #ffb4ab; max-width: 420px; padding: 0 20px; }
+
+.hero { background: #141b2d; color: #e9edf5; }
+.hero-in { max-width: 1180px; margin: 0 auto; padding: 56px 24px 64px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 48px; align-items: center; }
+.hero .kicker { color: #8fb0ff; font-weight: 600; font-size: 14px; margin-bottom: 14px; }
+.hero h1 { font-size: clamp(32px, 4.4vw, 50px); line-height: 1.12; letter-spacing: -0.02em; color: #fff; margin: 0 0 18px; }
+.hero p.lead { font-size: 17px; color: #b9c3d6; max-width: 34em; margin-bottom: 28px; }
+.hero .ctas { display: flex; flex-wrap: wrap; gap: 12px; }
+.hero .ctas a { min-height: 48px; padding: 12px 22px; border-radius: 10px; font-weight: 700; font-size: 16px; display: inline-flex; align-items: center; text-decoration: none; }
+.hero .ctas .go { background: #2f5bea; color: #fff; }
+.hero .ctas .go2 { background: #fff; color: #141b2d; }
+.hero .ctas a:hover { filter: brightness(1.08); }
+.hero .note { margin-top: 18px; font-size: 13px; color: #8f9bb3; }
+
+.flow { background: #1c2540; border: 1px solid #2c3757; border-radius: 16px; padding: 22px; }
+.flow h2 { color: #fff; font-size: 15px; margin-bottom: 14px; }
+.flow ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.flow li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: 12px; background: #141b2d; border-radius: 10px; padding: 10px 12px; }
+.flow li .n { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 13px; background: #26314f; color: #cfd6e4; }
+.flow li b { color: #fff; font-weight: 600; }
+.flow li span.who { font-size: 12px; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+.who.hq { background: #2f5bea; color: #fff; }
+.who.ins { background: #e8eefe; color: #2f5bea; }
+.who.ctr { background: #fdf0dc; color: #8a4e00; }
+.who.auto { background: #e3f4ea; color: #1a7f4b; }
+.flow li.key { outline: 2px solid #2f5bea; }
+
+.band { max-width: 1180px; margin: 0 auto; padding: 56px 24px; }
+.band h2.sec { font-size: clamp(24px, 3vw, 32px); letter-spacing: -0.01em; margin: 0 0 8px; }
+.band p.sec-sub { color: var(--muted); margin-bottom: 28px; font-size: 16px; }
+.tour { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; counter-reset: t; }
+.tour a { display: block; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; color: var(--text); text-decoration: none; counter-increment: t; min-height: 150px; }
+.tour a:hover { border-color: var(--primary); box-shadow: 0 6px 20px rgba(47, 91, 234, .12); }
+.tour a::before { content: counter(t); display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--primary-soft); color: var(--primary); font-weight: 700; font-size: 13px; margin-bottom: 10px; }
+.tour b { display: block; font-size: 16px; margin-bottom: 6px; }
+.tour span { color: var(--muted); font-size: 14px; }
+.feat { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 32px; border-top: 1px solid var(--line); }
+.feat div { padding: 18px 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 14px; }
+.feat .who { justify-self: start; align-self: start; font-size: 12px; padding: 3px 9px; border-radius: 999px; }
+.feat b { display: block; margin-bottom: 4px; font-size: 16px; }
+.feat span { color: var(--muted); font-size: 14px; }
+.rules { background: #fff; border-top: 1px solid var(--line); }
+.rules ul { margin: 0; padding-left: 20px; color: var(--text); font-size: 15px; display: grid; gap: 8px; max-width: 60em; }
+.foot { background: #141b2d; color: #8f9bb3; font-size: 13px; }
+.foot .band { padding: 28px 24px; display: flex; flex-wrap: wrap; gap: 12px 28px; justify-content: space-between; align-items: center; }
+.foot button { background: transparent; color: #cfd6e4; border-color: #3a4566; }
+
+.side-foot .reset { margin-top: 8px; background: transparent; color: #cfd6e4; border-color: #3a4566; font-size: 12px; padding: 6px 10px; }
+.side .home-link { display: block; color: #8f9bb3; font-size: 13px; padding: 0 10px 14px; }
+.m-head .back { color: #8f9bb3; font-size: 12px; }
+.confirm-msg { font-size: 15px; margin: 4px 0 16px; white-space: pre-line; }
+dialog.confirm { width: min(420px, calc(100vw - 24px)); }
+@media (max-width: 900px) {
+  .hero-in { grid-template-columns: minmax(0, 1fr); gap: 32px; padding: 40px 18px 44px; }
+  .band { padding: 40px 18px; }
+  .feat div { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body data-mode="boot">
+<div id="boot" role="status"><div><b>M-SPINNING OPS</b><span id="boot-msg">체험용 데이터를 준비하고 있습니다…</span></div></div>
+
+<!-- ===== 시작 화면 ===== -->
+<div id="v-home" data-screen>
+  <header class="hero">
+    <div class="hero-in">
+      <div>
+        <div class="kicker">M스피닝 통합 운영·정산 관리 시스템 · 웹 체험판</div>
+        <h1>한 번 기록한 수업이<br>정산까지 이어집니다</h1>
+        <p class="lead">본사·소속 강사·제휴센터가 따로 처리하던 일정 배정, 휴무·대타, 수업 기록, 실적 대조, 급여 정산을 하나의 데이터로 연결합니다. 관리자는 차이가 난 수업만 확인하면 됩니다.</p>
+        <div class="ctas">
+          <a class="go" href="#dashboard">본사 관리자 화면</a>
+          <a class="go2" href="#m">강사 모바일 화면</a>
+        </div>
+        <p class="note">모든 센터·강사·수업·금액은 가상 데이터입니다. 체험 중 바꾼 내용은 이 브라우저에만 저장됩니다.</p>
+      </div>
+      <div class="flow" aria-label="수업 하나의 흐름 8단계">
+        <h2>수업 하나의 흐름 8단계</h2>
+        <ol>
+          <li><span class="n">1</span><b>일정 배정</b><span class="who hq">본사</span></li>
+          <li><span class="n">2</span><b>휴무 신청</b><span class="who ins">강사</span></li>
+          <li><span class="n">3</span><b>대타 배정</b><span class="who hq">본사</span></li>
+          <li><span class="n">4</span><b>수업 기록</b><span class="who ins">강사</span></li>
+          <li><span class="n">5</span><b>센터 제출</b><span class="who ctr">제휴센터</span></li>
+          <li class="key"><span class="n">6</span><b>자동 대조</b><span class="who auto">자동</span></li>
+          <li><span class="n">7</span><b>확정</b><span class="who hq">본사</span></li>
+          <li class="key"><span class="n">8</span><b>정산</b><span class="who auto">자동</span></li>
+        </ol>
+      </div>
+    </div>
+  </header>
+
+  <section class="band">
+    <h2 class="sec">5분 시연 순서</h2>
+    <p class="sec-sub">가상 데이터가 미리 들어 있어 바로 따라 할 수 있습니다. 지난달 B 센터에는 강사 보고와 다른 수업 3건이 숨어 있습니다.</p>
+    <div class="tour" id="tour">
+      <a href="#dashboard"><b>오늘 할 일 보기</b><span>대시보드에서 승인 대기 신청, 미배정 수업, 기록 누락, 불일치를 한눈에 확인합니다.</span></a>
+      <a href="#leave"><b>휴무·대타 승인</b><span>강사가 낸 휴무를 승인하고 겹치지 않는 대타 강사를 배정합니다.</span></a>
+      <a href="#m"><b>강사로 수업 기록</b><span>휴대폰 화면에서 참여 인원·체험자·신규 등록을 0~999 정수로 기록합니다.</span></a>
+      <a href="#reconcile" data-tour="recon"><b>B 센터 차이 확인·확정</b><span>센터 보고와 수업 단위로 맞춰 본 결과에서 차이 3건을 인정 또는 제외한 뒤 확정합니다.</span></a>
+      <a href="#settlement" data-tour="settle"><b>정산과 급여 파일</b><span>확정 횟수 × 단가로 청구·지급 금액을 계산하고 최종 급여 정리 CSV를 받습니다.</span></a>
+    </div>
+  </section>
+
+  <section class="band" style="padding-top:0">
+    <h2 class="sec">핵심 기능 7가지</h2>
+    <p class="sec-sub">Phase 01 범위 전체가 이 체험판에서 실제로 동작합니다.</p>
+    <div class="feat">
+      <div><span class="who hq">본사</span><p><b>통합 운영 대시보드</b><span>강사·센터·수업·대타·정산 현황과 오늘 처리할 일</span></p></div>
+      <div><span class="who hq">본사</span><p><b>강사·제휴센터 관리</b><span>레벨, 담당 센터, 수업 가능 시간, 강사 단가와 센터 청구 단가</span></p></div>
+      <div><span class="who ins">강사</span><p><b>수업 진행 기록</b><span>실제 진행 강사, 참여 인원, 체험자와 등록 여부, 신규·재등록, 시설 특이사항</span></p></div>
+      <div><span class="who ins">강사 → 본사</span><p><b>휴무·대타 신청</b><span>강사가 신청하고 본사가 승인, 진행 상황은 양쪽에서 확인</span></p></div>
+      <div><span class="who hq">본사</span><p><b>강사 배정 관리</b><span>같은 시간 중복 배정을 막고 담당 센터·레벨로 후보를 보여 줌</span></p></div>
+      <div><span class="who auto">자동 + 본사</span><p><b>수업 실적 자동 대조</b><span>날짜·시작 시간 단위로 누락, 중복, 강사명 차이를 찾아 표시</span></p></div>
+      <div><span class="who auto">자동</span><p><b>급여 정산 자동화</b><span>확정 횟수 × 확정 시점 단가 + 조정 금액, 미확정 센터는 합계 제외</span></p></div>
+    </div>
+  </section>
+
+  <section class="rules">
+    <div class="band">
+      <h2 class="sec">정산 규칙</h2>
+      <ul>
+        <li>정산의 기준은 언제나 관리자가 확정한 수업 횟수입니다. 강사와 센터의 보고가 다르면 확정 전까지 그 센터는 합계에서 빠집니다.</li>
+        <li>차이가 남은 센터는 확정할 수 없고, 아직 끝나지 않은 달도 확정할 수 없습니다.</li>
+        <li>확정하는 순간의 센터 단가와 강사 단가를 함께 저장하므로, 나중에 단가를 바꿔도 지난 정산 금액은 변하지 않습니다.</li>
+        <li>확정된 달의 수업 기록과 센터 보고는 잠깁니다. 고치려면 확정을 취소해야 하며, 취소하면 다시 합계에서 빠집니다.</li>
+        <li>숫자 입력은 0 이상 999 이하의 정수만 받습니다. CSV 파일은 엑셀에서 한글이 깨지지 않게 저장하고, 수식으로 해석될 수 있는 값은 막습니다.</li>
+      </ul>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <div class="band">
+      <span>M-SPINNING OPS · Phase 01 · 웹 체험판 <span id="persist-note"></span></span>
+      <button type="button" data-reset>체험 데이터 처음 상태로</button>
+    </div>
+  </footer>
+</div>
+
+<!-- ===== 본사 관리자 ===== -->
+<div id="v-admin" class="app" data-screen>
+  <aside class="side">
+    <div class="brand">M-SPINNING OPS</div>
+    <div class="brand-sub">본사 관리자 · <span class="demo-badge">DEMO</span></div>
+    <a class="home-link" href="#home">← 시작 화면</a>
+    <nav aria-label="관리자 메뉴">
+      <a href="#dashboard" data-view="dashboard"><span class="step">01</span>대시보드</a>
+      <a href="#people" data-view="people"><span class="step">02</span>강사·제휴센터</a>
+      <a href="#schedules" data-view="schedules"><span class="step">05</span>일정·강사 배정</a>
+      <a href="#leave" data-view="leave"><span class="step">04</span>휴무·대타 승인</a>
+      <a href="#records" data-view="records"><span class="step">03</span>수업 기록</a>
+      <a href="#reconcile" data-view="reconcile"><span class="step">06</span>실적 대조·확정</a>
+      <a href="#settlement" data-view="settlement"><span class="step">07</span>급여 정산</a>
+      <a href="#holidays" data-view="holidays"><span class="step">·</span>공휴일</a>
+    </nav>
+    <div class="side-foot">
+      <p><a href="#m">강사 모바일 화면으로 →</a></p>
+      <p>모든 데이터는 시연용 가상 데이터이며 이 브라우저에만 저장됩니다.</p>
+      <button type="button" class="reset" data-reset>체험 데이터 처음 상태로</button>
+    </div>
+  </aside>
+  <main id="main" tabindex="-1"></main>
+</div>
+
+<!-- ===== 강사 모바일 ===== -->
+<div id="v-m" data-screen>
+  <div class="m-body">
+    <header class="m-head">
+      <div class="row">
+        <div class="title">M-SPINNING <span class="demo-badge">DEMO</span></div>
+        <select id="who" aria-label="강사 선택"></select>
+      </div>
+      <div class="row" style="margin-top:4px">
+        <div class="small" id="who-sub" style="color:#8f9bb3"></div>
+        <a class="back" href="#dashboard">관리자 화면 →</a>
+      </div>
+    </header>
+    <main class="m-main" id="m-main"></main>
+    <nav class="m-tabs" aria-label="강사 메뉴">
+      <button data-tab="schedule" class="active">내 일정</button>
+      <button data-tab="record">수업 기록 <span class="count hidden" id="record-count"></span></button>
+      <button data-tab="request">휴무·대타</button>
+      <button data-tab="earn">실적·급여</button>
+    </nav>
+  </div>
+</div>
+
+<script>window.OPS_SHELL = true;</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.14.1/sql-asm.js"></script>
+<script>
+window.__OPS_MODULES = {
+/*__MODULES__*/
+};
+</script>
+<script>
+/*__RUNTIME__*/
+</script>
+<script>
+/*__COMMON__*/
+</script>
+<script>
+(function () {
+/*__ADMIN__*/
+})();
+</script>
+<script>
+(function () {
+/*__MOBILE__*/
+})();
+</script>
+<script>
+{
+  const body = document.body;
+  const boot = document.getElementById('boot');
+  let mobileStarted = false;
+
+  function route() {
+    // 화면을 옮기면 열려 있던 입력·확인 창을 닫습니다.
+    document.querySelectorAll('dialog[open]').forEach((d) => d.dispatchEvent(new Event('cancel', { cancelable: true })));
+    document.querySelectorAll('dialog').forEach((d) => { if (d.open) d.close(); d.remove(); });
+    const h = location.hash.replace(/^#/, '');
+    if (!h || h === 'home') {
+      body.dataset.mode = 'home';
+      document.title = 'M-SPINNING OPS';
+      window.scrollTo(0, 0);
+    } else if (h === 'm') {
+      body.dataset.mode = 'm';
+      document.title = 'M-SPINNING OPS · 강사';
+      window.scrollTo(0, 0);
+      if (!mobileStarted) { mobileStarted = true; window.OPS_MOBILE.start(); } else window.OPS_MOBILE.reload();
+    } else {
+      body.dataset.mode = 'admin';
+      document.title = 'M-SPINNING OPS · 본사 관리자';
+      window.OPS_ADMIN.router();
+    }
+  }
+
+  // 시연 카드: 지난달 B 센터 대조 화면과 지난달 정산으로 바로 갑니다.
+  async function prepareTour() {
+    const meta = await API.get('/api/meta');
+    const [y, m] = meta.month.split('-').map(Number);
+    const d = new Date(y, m - 2, 1);
+    const prev = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    const centers = await API.get('/api/centers');
+    const b = centers.find((c) => /B/.test(c.name)) || centers[0];
+    const recon = document.querySelector('[data-tour=recon]');
+    if (recon) recon.href = `#reconcile-${prev}${b ? `-c${b.id}` : ''}`;
+    const settle = document.querySelector('[data-tour=settle]');
+    if (settle) settle.href = `#settlement-${prev}`;
+  }
+
+  document.addEventListener('click', async (e) => {
+    const r = e.target.closest('[data-reset]');
+    if (!r) return;
+    if (!await confirmBox('체험 중 바꾼 내용을 모두 지우고 처음 가상 데이터로 되돌릴까요?', '처음 상태로')) return;
+    r.disabled = true;
+    try {
+      await window.OPS_LOCAL.reset();
+      localStorage.removeItem('ops.instructor');
+      toast('처음 상태로 되돌렸습니다.');
+      await prepareTour();
+      route();
+    } catch (err) { toast(err.message, 'bad'); } finally { r.disabled = false; }
+  });
+
+  window.addEventListener('hashchange', route);
+  window.OPS_LOCAL.ready.then(async () => {
+    boot.classList.add('gone');
+    route();
+    await prepareTour().catch(() => {});
+    if (!window.OPS_LOCAL.isPersistent()) {
+      document.getElementById('persist-note').textContent = '· 이 브라우저는 저장소를 막아 새로고침하면 처음 상태로 돌아갑니다.';
+    }
+  }, (err) => {
+    document.getElementById('boot-msg').outerHTML = '<span class="err"></span>';
+    boot.querySelector('.err').textContent = err.message;
+  });
+}
+</script>
+</body>
+</html>

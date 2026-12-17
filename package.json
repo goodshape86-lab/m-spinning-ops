@@ -1,0 +1,16 @@
+{
+  "name": "m-spinning-ops",
+  "version": "1.0.0",
+  "private": true,
+  "description": "M-SPINNING OPS 통합 운영·정산 관리 시스템 (Phase 01)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "reset": "node scripts/reset.js",
+    "build:web": "node scripts/build-web.js",
+    "preview:web": "node scripts/serve-dist.js"
+  },
+  "engines": {
+    "node": ">=22.13"
+  }
+}
